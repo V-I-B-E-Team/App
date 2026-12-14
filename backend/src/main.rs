@@ -8,6 +8,7 @@ use tower_http::trace::TraceLayer;
 use utoipa::{OpenApi, ToSchema};
 use utoipa_swagger_ui::SwaggerUi;
 
+mod api;
 mod db;
 
 const DEFAULT_PORT: u16 = 8000;
@@ -61,7 +62,19 @@ pub struct AppState {
 }
 
 #[derive(OpenApi)]
-#[openapi(paths(get_health, get_team), components(schemas(Health, Team)))]
+#[openapi(
+    paths(
+        get_health,
+        get_team,
+        api::stops::get_stops,
+        api::stops::create_stop,
+        api::stops::get_stop,
+        api::stops::update_stop,
+        api::stops::delete_stop,
+    ),
+    components(schemas(Health, Team)),
+    tags((name = "Stops", description = "Stop management"))
+)]
 struct ApiDoc;
 
 fn port() -> u16 {
@@ -105,6 +118,16 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let app = Router::new()
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/team", get(get_team))
+        .route(
+            "/api/v1/stops",
+            get(api::stops::get_stops).post(api::stops::create_stop),
+        )
+        .route(
+            "/api/v1/stops/{id}",
+            get(api::stops::get_stop)
+                .put(api::stops::update_stop)
+                .delete(api::stops::delete_stop),
+        )
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .layer(TraceLayer::new_for_http())
         .with_state(AppState { db: database });

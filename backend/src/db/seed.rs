@@ -33,6 +33,8 @@ pub async fn apply(db: &Database) -> mongodb::error::Result<()> {
             .upsert(true)
             .await?;
     }
+    let max_id = stops.iter().map(|stop| stop.id).max().unwrap_or(0);
+    stops::reserve_ids_up_to(db, max_id).await?;
     tracing::info!(count = stops.len(), "seeded stops");
 
     Ok(())

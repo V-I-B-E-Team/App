@@ -25,6 +25,8 @@ pub struct CollectionSpec {
 
 pub const TEAMS: &str = "teams";
 pub const STOPS: &str = "stops";
+/// Auto-increment counters (`{ _id: <name>, seq: <last used value> }`).
+pub const COUNTERS: &str = "counters";
 
 /// All collections the application uses.
 pub fn collections() -> Vec<CollectionSpec> {
@@ -62,15 +64,14 @@ pub fn collections() -> Vec<CollectionSpec> {
                 "$jsonSchema": {
                     "bsonType": "object",
                     "required": [
-                        "_id", "name", "lines", "image_url", "is_transfer", "transfer_lines", "x", "y",
-                        "wheelchair_accessible", "has_shelter", "has_bench",
-                        "has_ticket_machine", "has_display",
+                        "_id", "name", "image_url",
+                        "wheelchair_accessible", "has_shelter", "has_ticket_machine",
                     ],
                     "additionalProperties": false,
                     "properties": {
                         "_id": { "bsonType": "long" }, // PK
-                        "name": { "bsonType": "string", "maxLength": 255 },
-                        "image_url": { "bsonType": "string", "maxLength": 255 },
+                        "name": { "bsonType": "string", "minLength": 1, "maxLength": 255 },
+                        "image_url": { "bsonType": ["string", "null"], "maxLength": 255 },
                         "lines": { "bsonType": "array", "items": { "bsonType": "string" } },
                         "is_transfer": { "bsonType": "bool" },
                         "transfer_lines": { "bsonType": "array", "items": { "bsonType": "string" } },
@@ -95,6 +96,21 @@ pub fn collections() -> Vec<CollectionSpec> {
                     )
                     .build(),
             ],
+        },
+        CollectionSpec {
+            name: COUNTERS,
+            validator: doc! {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["_id", "seq"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "_id": { "bsonType": "string" },
+                        "seq": { "bsonType": "long" },
+                    },
+                },
+            },
+            indexes: vec![],
         },
     ]
 }

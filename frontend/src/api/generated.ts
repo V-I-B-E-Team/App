@@ -8,6 +8,31 @@ export interface Health {
   status: string;
 }
 
+/**
+ * A stop as returned by the API.
+ */
+export interface Stop {
+  has_shelter: boolean;
+  has_ticket_machine: boolean;
+  readonly id: number;
+  /** @nullable */
+  image_url: string | null;
+  name: string;
+  wheelchair_accessible: boolean;
+}
+
+/**
+ * The writable fields of a stop (body of create and update).
+ */
+export interface StopInput {
+  has_shelter: boolean;
+  has_ticket_machine: boolean;
+  /** @nullable */
+  image_url?: string | null;
+  name: string;
+  wheelchair_accessible: boolean;
+}
+
 export interface Team {
   _id?: string;
   members: string[];
@@ -50,6 +75,293 @@ export const getHealth = async ( options?: RequestInit): Promise<getHealthRespon
 
   const data: getHealthResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as getHealthResponse
+}
+
+
+
+export type getStopsResponse200 = {
+  data: Stop[]
+  status: 200
+}
+
+export type getStopsResponseSuccess = (getStopsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getStopsResponse = (getStopsResponseSuccess)
+
+export const getGetStopsUrl = () => {
+
+
+
+
+  return `/api/v1/stops`
+}
+
+/**
+ * @summary List all stops
+ */
+export const getStops = async ( options?: RequestInit): Promise<getStopsResponse> => {
+
+  const res = await fetch(getGetStopsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getStopsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getStopsResponse
+}
+
+
+
+export type createStopResponse201 = {
+  data: Stop
+  status: 201
+}
+
+export type createStopResponse409 = {
+  data: void
+  status: 409
+}
+
+export type createStopResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createStopResponseSuccess = (createStopResponse201) & {
+  headers: Headers;
+};
+export type createStopResponseError = (createStopResponse409 | createStopResponse422) & {
+  headers: Headers;
+};
+
+export type createStopResponse = (createStopResponseSuccess | createStopResponseError)
+
+export const getCreateStopUrl = () => {
+
+
+
+
+  return `/api/v1/stops`
+}
+
+/**
+ * @summary Create a new stop
+ */
+export const createStop = async (stopInput: StopInput, options?: RequestInit): Promise<createStopResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCreateStopUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stopInput)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createStopResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createStopResponse
+}
+
+
+
+export type getStopResponse200 = {
+  data: Stop
+  status: 200
+}
+
+export type getStopResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getStopResponseSuccess = (getStopResponse200) & {
+  headers: Headers;
+};
+export type getStopResponseError = (getStopResponse404) & {
+  headers: Headers;
+};
+
+export type getStopResponse = (getStopResponseSuccess | getStopResponseError)
+
+export const getGetStopUrl = (id: number,) => {
+
+
+
+
+  return `/api/v1/stops/${id}`
+}
+
+/**
+ * @summary Get stop detail
+ */
+export const getStop = async (id: number, options?: RequestInit): Promise<getStopResponse> => {
+
+  const res = await fetch(getGetStopUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getStopResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getStopResponse
+}
+
+
+
+export type updateStopResponse200 = {
+  data: Stop
+  status: 200
+}
+
+export type updateStopResponse404 = {
+  data: void
+  status: 404
+}
+
+export type updateStopResponse409 = {
+  data: void
+  status: 409
+}
+
+export type updateStopResponse422 = {
+  data: void
+  status: 422
+}
+
+export type updateStopResponseSuccess = (updateStopResponse200) & {
+  headers: Headers;
+};
+export type updateStopResponseError = (updateStopResponse404 | updateStopResponse409 | updateStopResponse422) & {
+  headers: Headers;
+};
+
+export type updateStopResponse = (updateStopResponseSuccess | updateStopResponseError)
+
+export const getUpdateStopUrl = (id: number,) => {
+
+
+
+
+  return `/api/v1/stops/${id}`
+}
+
+/**
+ * @summary Update a stop
+ */
+export const updateStop = async (id: number,
+    stopInput: StopInput, options?: RequestInit): Promise<updateStopResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getUpdateStopUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stopInput)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateStopResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as updateStopResponse
+}
+
+
+
+export type deleteStopResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteStopResponse404 = {
+  data: void
+  status: 404
+}
+
+export type deleteStopResponseSuccess = (deleteStopResponse204) & {
+  headers: Headers;
+};
+export type deleteStopResponseError = (deleteStopResponse404) & {
+  headers: Headers;
+};
+
+export type deleteStopResponse = (deleteStopResponseSuccess | deleteStopResponseError)
+
+export const getDeleteStopUrl = (id: number,) => {
+
+
+
+
+  return `/api/v1/stops/${id}`
+}
+
+/**
+ * @summary Delete a stop
+ */
+export const deleteStop = async (id: number, options?: RequestInit): Promise<deleteStopResponse> => {
+
+  const res = await fetch(getDeleteStopUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteStopResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as deleteStopResponse
 }
 
 

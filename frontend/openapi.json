@@ -27,6 +27,181 @@
         }
       }
     },
+    "/api/v1/stops": {
+      "get": {
+        "tags": [
+          "Stops"
+        ],
+        "summary": "List all stops",
+        "operationId": "getStops",
+        "responses": {
+          "200": {
+            "description": "List of stops",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Stop"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Stops"
+        ],
+        "summary": "Create a new stop",
+        "operationId": "createStop",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Stop created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stop"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A stop with this name already exists"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/api/v1/stops/{id}": {
+      "get": {
+        "tags": [
+          "Stops"
+        ],
+        "summary": "Get stop detail",
+        "operationId": "getStop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Stop ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 12
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stop detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stop"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Stop not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Stops"
+        ],
+        "summary": "Update a stop",
+        "operationId": "updateStop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Stop ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 12
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stop updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stop"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Stop not found"
+          },
+          "409": {
+            "description": "A stop with this name already exists"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Stops"
+        ],
+        "summary": "Delete a stop",
+        "operationId": "deleteStop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Stop ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 12
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Stop deleted successfully"
+          },
+          "404": {
+            "description": "Stop not found"
+          }
+        }
+      }
+    },
     "/api/v1/team": {
       "get": {
         "tags": [],
@@ -62,6 +237,84 @@
           }
         }
       },
+      "Stop": {
+        "type": "object",
+        "description": "A stop as returned by the API.",
+        "required": [
+          "id",
+          "name",
+          "image_url",
+          "wheelchair_accessible",
+          "has_shelter",
+          "has_ticket_machine"
+        ],
+        "properties": {
+          "has_shelter": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_ticket_machine": {
+            "type": "boolean",
+            "example": false
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12,
+            "readOnly": true
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "https://example.com/stops/cejl.jpg"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cejl"
+          },
+          "wheelchair_accessible": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "StopInput": {
+        "type": "object",
+        "description": "The writable fields of a stop (body of create and update).",
+        "required": [
+          "name",
+          "wheelchair_accessible",
+          "has_shelter",
+          "has_ticket_machine"
+        ],
+        "properties": {
+          "has_shelter": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_ticket_machine": {
+            "type": "boolean",
+            "example": false
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "https://example.com/stops/cejl.jpg"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cejl"
+          },
+          "wheelchair_accessible": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
       "Team": {
         "type": "object",
         "required": [
@@ -84,5 +337,11 @@
         }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Stops",
+      "description": "Stop management"
+    }
+  ]
 }
