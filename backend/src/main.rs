@@ -1,9 +1,16 @@
+use std::net::SocketAddr;
+
 use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
-use mongodb::{Client, bson::doc};
+use mongodb::{Database, bson::doc};
 use serde::{Deserialize, Serialize};
-use tower_http::cors::CorsLayer;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tower_http::trace::TraceLayer;
 use utoipa::{OpenApi, ToSchema};
 use utoipa_swagger_ui::SwaggerUi;
+
+mod db;
+
+const DEFAULT_PORT: u16 = 8000;
 
 #[derive(Serialize, ToSchema)]
 struct Health {
@@ -27,94 +34,130 @@ struct Team {
     members: Vec<String>,
 }
 
-async fn create_team(state: &AppState) -> mongodb::error::Result<()> {
-    let db = state.mongo.database("tour_de_app");
-    let teams = db.collection::<Team>("teams");
-
-    let team = Team {
-        id: None,
-        name: "V.I.B.E.".to_string(),
-        members: vec![
-            "Karel Lukeš".to_string(),
-            "Kryštof Jurda".to_string(),
-            "Jindřich Kraina".to_string(),
-        ],
-    };
-
-    teams.insert_one(team).await?;
-
-    Ok(())
-}
-
 #[utoipa::path(get, path = "/api/v1/team", responses((status = 200, description = "Team found" , body = Team), (status = 404, description = "Team not found")))]
 async fn get_team(State(state): State<AppState>) -> Result<Json<Team>, (StatusCode, String)> {
-    let db = state.mongo.database("tour_de_app");
-    let teams = db.collection::<Team>("teams");
-
-    let team = teams
-        .find_one(doc! { "name": "V.I.B.E." })
+    let team = state
+        .db
+        .collection::<Team>(db::schema::TEAMS)
+        .find_one(doc! { "name": db::seed::TEAM_NAME })
         .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        .map_err(|e| {
+            tracing::error!(error = %e, "failed to load team");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Database error".to_owned(),
+            )
+        })?;
 
     match team {
         Some(team) => Ok(Json(team)),
-        None => Err((StatusCode::NOT_FOUND, "Could not find team".to_string())),
+        None => Err((StatusCode::NOT_FOUND, "Could not find team".to_owned())),
     }
 }
 
 #[derive(Clone)]
 pub struct AppState {
-    pub mongo: Client,
+    pub db: Database,
 }
 
 #[derive(OpenApi)]
 #[openapi(paths(get_health, get_team), components(schemas(Health, Team)))]
 struct ApiDoc;
 
+fn port() -> u16 {
+    std::env::var("PORT")
+        .ok()
+        .and_then(|port| port.parse().ok())
+        .unwrap_or(DEFAULT_PORT)
+}
+
 #[tokio::main]
-async fn main() -> mongodb::error::Result<()> {
-    let mongo_uri = std::env::var("MONGODB_URI").unwrap_or_else(|_| {
-        "mongodb://root:procMIkradesHESLOzmrde@localhost:6767/?authSource=admin".to_owned()
-    });
-    let mongo = Client::with_uri_str(mongo_uri).await?;
-
-    let state = AppState { mongo };
-    let initialization_state = state.clone();
-
-    tokio::spawn(async move {
-        for attempt in 1..=30 {
-            match initialization_state
-                .mongo
-                .database("admin")
-                .run_command(doc! { "ping": 1 })
-                .await
-            {
-                Ok(_) => {
-                    if let Err(error) = create_team(&initialization_state).await {
-                        eprintln!("Could not initialize team data: {error}");
-                    }
-                    return;
-                }
-                Err(error) if attempt == 30 => {
-                    eprintln!("MongoDB was not ready after 60 seconds: {error}");
-                }
-                Err(_) => tokio::time::sleep(std::time::Duration::from_secs(2)).await,
-            }
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    match std::env::args().nth(1).as_deref() {
+        // Prints the OpenAPI spec (used to generate the frontend API client).
+        Some("openapi") => {
+            println!("{}", ApiDoc::openapi().to_pretty_json()?);
+            Ok(())
         }
-    });
+        // Used by the Docker HEALTHCHECK (the runtime image has no curl).
+        Some("healthcheck") => healthcheck().await,
+        None | Some("serve") => serve().await,
+        Some(other) => Err(format!(
+            "unknown command `{other}` (expected serve, openapi or healthcheck)"
+        )
+        .into()),
+    }
+}
+
+async fn serve() -> Result<(), Box<dyn std::error::Error>> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "info,tower_http=debug".into()),
+        )
+        .init();
+
+    let mongo_uri = std::env::var("MONGODB_URI").map_err(|_| "MONGODB_URI is not set")?;
+    let client = db::connect(&mongo_uri).await?;
+    let database = client.database(db::DATABASE_NAME);
+    db::prepare(&database).await?;
 
     let app = Router::new()
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/team", get(get_team))
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
-        .layer(CorsLayer::permissive())
-        .with_state(state);
+        .layer(TraceLayer::new_for_http())
+        .with_state(AppState { db: database });
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8000").await.unwrap();
+    let address = SocketAddr::from(([0, 0, 0, 0], port()));
+    let listener = tokio::net::TcpListener::bind(address).await?;
+    tracing::info!("API listening on http://{address}");
 
-    println!("API running on http://localhost:8000");
-
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
 
     Ok(())
+}
+
+/// Resolves on Ctrl+C or SIGTERM (sent by `docker stop` and orchestrators).
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    tracing::info!("shutting down");
+}
+
+async fn healthcheck() -> Result<(), Box<dyn std::error::Error>> {
+    let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port())).await?;
+    stream
+        .write_all(b"GET /api/v1/health HTTP/1.0\r\nHost: localhost\r\n\r\n")
+        .await?;
+
+    let mut response = String::new();
+    stream.read_to_string(&mut response).await?;
+
+    let status_line = response.lines().next().unwrap_or_default();
+    if status_line.split_whitespace().nth(1) == Some("200") {
+        Ok(())
+    } else {
+        Err(format!("unhealthy: {status_line}").into())
+    }
 }
