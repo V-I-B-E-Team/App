@@ -29,7 +29,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
-    "orval": "^8.52.0",
+    "orval": "^8.53.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
