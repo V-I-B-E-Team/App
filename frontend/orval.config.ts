@@ -2,7 +2,8 @@ import { defineConfig } from "orval";
 
 export default defineConfig({
   api: {
-    input: "http://localhost:8000/api-docs/openapi.json",
+    // Written by ../update_api.sh (backend `openapi` command).
+    input: "./openapi.json",
 
     output: {
       target: "./src/api/generated.ts",
