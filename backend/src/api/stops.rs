@@ -124,6 +124,9 @@ fn is_valid_image_url(url: &str) -> bool {
     if url.chars().any(char::is_whitespace) {
         return false;
     }
+    if url.len() > 255 {
+        return false;
+    }
     if url.starts_with('/') && !url.starts_with("//") {
         return true;
     }
@@ -402,5 +405,8 @@ mod tests {
         assert!(!is_valid_image_url("ftp://example.com/a.png"));
         assert!(!is_valid_image_url("javascript:alert(1)"));
         assert!(!is_valid_image_url("//evil.example/a.png"));
+        assert!(!is_valid_image_url(
+            "https://example.com/a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"
+        ));
     }
 }
