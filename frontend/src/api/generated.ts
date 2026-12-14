@@ -4,6 +4,13 @@
  * backend
  * OpenAPI spec version: 0.1.0
  */
+/**
+ * The `Error` schema: body of every error response.
+ */
+export interface Error {
+  error: string;
+}
+
 export interface Health {
   status: string;
 }
@@ -15,20 +22,34 @@ export interface Stop {
   has_shelter: boolean;
   has_ticket_machine: boolean;
   readonly id: number;
-  /** @nullable */
+  /**
+     * @maxLength 255
+     * @nullable
+     */
   image_url: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   name: string;
   wheelchair_accessible: boolean;
 }
 
 /**
- * The writable fields of a stop (body of create and update).
+ * The editable fields of a stop (body of create and update).
  */
 export interface StopInput {
   has_shelter: boolean;
   has_ticket_machine: boolean;
-  /** @nullable */
+  /**
+     * @maxLength 255
+     * @nullable
+     */
   image_url?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   name: string;
   wheelchair_accessible: boolean;
 }
@@ -127,20 +148,15 @@ export type createStopResponse201 = {
   status: 201
 }
 
-export type createStopResponse409 = {
-  data: void
-  status: 409
-}
-
-export type createStopResponse422 = {
-  data: void
-  status: 422
+export type createStopResponse400 = {
+  data: Error
+  status: 400
 }
 
 export type createStopResponseSuccess = (createStopResponse201) & {
   headers: Headers;
 };
-export type createStopResponseError = (createStopResponse409 | createStopResponse422) & {
+export type createStopResponseError = (createStopResponse400) & {
   headers: Headers;
 };
 
@@ -196,15 +212,20 @@ export type getStopResponse200 = {
   status: 200
 }
 
+export type getStopResponse400 = {
+  data: Error
+  status: 400
+}
+
 export type getStopResponse404 = {
-  data: void
+  data: Error
   status: 404
 }
 
 export type getStopResponseSuccess = (getStopResponse200) & {
   headers: Headers;
 };
-export type getStopResponseError = (getStopResponse404) & {
+export type getStopResponseError = (getStopResponse400 | getStopResponse404) & {
   headers: Headers;
 };
 
@@ -246,25 +267,20 @@ export type updateStopResponse200 = {
   status: 200
 }
 
+export type updateStopResponse400 = {
+  data: Error
+  status: 400
+}
+
 export type updateStopResponse404 = {
-  data: void
+  data: Error
   status: 404
-}
-
-export type updateStopResponse409 = {
-  data: void
-  status: 409
-}
-
-export type updateStopResponse422 = {
-  data: void
-  status: 422
 }
 
 export type updateStopResponseSuccess = (updateStopResponse200) & {
   headers: Headers;
 };
-export type updateStopResponseError = (updateStopResponse404 | updateStopResponse409 | updateStopResponse422) & {
+export type updateStopResponseError = (updateStopResponse400 | updateStopResponse404) & {
   headers: Headers;
 };
 
@@ -279,6 +295,7 @@ export const getUpdateStopUrl = (id: number,) => {
 }
 
 /**
+ * Replaces the editable data of an existing stop. The complete StopInput object must be provided.
  * @summary Update a stop
  */
 export const updateStop = async (id: number,
@@ -321,15 +338,20 @@ export type deleteStopResponse204 = {
   status: 204
 }
 
+export type deleteStopResponse400 = {
+  data: Error
+  status: 400
+}
+
 export type deleteStopResponse404 = {
-  data: void
+  data: Error
   status: 404
 }
 
 export type deleteStopResponseSuccess = (deleteStopResponse204) & {
   headers: Headers;
 };
-export type deleteStopResponseError = (deleteStopResponse404) & {
+export type deleteStopResponseError = (deleteStopResponse400 | deleteStopResponse404) & {
   headers: Headers;
 };
 

@@ -1,15 +1,22 @@
 //! `/api/v1/stops`: stop management (CRUD).
+//!
+//! Follows the assignment's OpenAPI spec: every error is a JSON
+//! `{ "error": "..." }` body, invalid input or IDs are 400, unknown IDs 404.
 
 use axum::{
     Json,
-    extract::{Path, State},
+    extract::{
+        Path, State,
+        rejection::{JsonRejection, PathRejection},
+    },
     http::StatusCode,
+    response::{IntoResponse, Response},
 };
 use futures_util::TryStreamExt;
 use mongodb::{
     Collection,
     bson::{Bson, doc},
-    error::{Error, ErrorKind, WriteFailure},
+    error::{ErrorKind, WriteFailure},
     options::ReturnDocument,
 };
 use serde::{Deserialize, Serialize};
@@ -21,12 +28,18 @@ const MAX_LENGTH: usize = 255;
 
 /// A stop as returned by the API.
 #[derive(Serialize, ToSchema, Debug)]
+#[serde(deny_unknown_fields)]
 pub struct Stop {
     #[schema(read_only, example = 12)]
     pub id: i64,
-    #[schema(example = "Cejl")]
+    #[schema(min_length = 1, max_length = 255, example = "Cejl")]
     pub name: String,
-    #[schema(required = true, example = "https://example.com/stops/cejl.jpg")]
+    #[schema(
+        required = true,
+        format = Uri,
+        max_length = 255,
+        example = "https://example.com/stops/cejl.jpg"
+    )]
     pub image_url: Option<String>,
     #[schema(example = true)]
     pub wheelchair_accessible: bool,
@@ -49,13 +62,18 @@ impl From<db::stops::Stop> for Stop {
     }
 }
 
-/// The writable fields of a stop (body of create and update).
+/// The editable fields of a stop (body of create and update).
 #[derive(Deserialize, ToSchema, Debug)]
+#[serde(deny_unknown_fields)]
 pub struct StopInput {
-    #[schema(example = "Cejl")]
+    #[schema(min_length = 1, max_length = 255, example = "Cejl")]
     pub name: String,
     #[serde(default)]
-    #[schema(example = "https://example.com/stops/cejl.jpg")]
+    #[schema(
+        format = Uri,
+        max_length = 255,
+        example = "https://example.com/stops/cejl.jpg"
+    )]
     pub image_url: Option<String>,
     #[schema(example = true)]
     pub wheelchair_accessible: bool,
@@ -66,33 +84,137 @@ pub struct StopInput {
 }
 
 impl StopInput {
-    /// Trims the strings and checks the limits the database enforces.
+    /// Normalises the input and checks the limits from the spec.
     fn validated(mut self) -> Result<Self, ApiError> {
         self.name = self.name.trim().to_owned();
         if self.name.is_empty() {
-            return Err(unprocessable("`name` must not be empty"));
+            return Err(ApiError::bad_request("`name` must not be empty"));
         }
         if self.name.chars().count() > MAX_LENGTH {
-            return Err(unprocessable("`name` is longer than 255 characters"));
+            return Err(ApiError::bad_request(
+                "`name` must be at most 255 characters long",
+            ));
         }
 
+        // An empty string means "no image", same as null.
         self.image_url = self
             .image_url
             .map(|url| url.trim().to_owned())
             .filter(|url| !url.is_empty());
-        if self
-            .image_url
-            .as_ref()
-            .is_some_and(|url| url.chars().count() > MAX_LENGTH)
-        {
-            return Err(unprocessable("`image_url` is longer than 255 characters"));
+        if let Some(url) = &self.image_url {
+            if url.chars().count() > MAX_LENGTH {
+                return Err(ApiError::bad_request(
+                    "`image_url` must be at most 255 characters long",
+                ));
+            }
+            if !is_valid_image_url(url) {
+                return Err(ApiError::bad_request(
+                    "`image_url` must be an http(s) URL or a path starting with `/`",
+                ));
+            }
         }
 
         Ok(self)
     }
 }
 
-type ApiError = (StatusCode, String);
+/// Accepts absolute http(s) URLs, plus root-relative paths such as
+/// `/images/stops/adaExchange.png` (the seeded images served by the frontend).
+fn is_valid_image_url(url: &str) -> bool {
+    if url.chars().any(char::is_whitespace) {
+        return false;
+    }
+    if url.starts_with('/') && !url.starts_with("//") {
+        return true;
+    }
+    url::Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.has_host())
+}
+
+/// The `Error` schema: body of every error response.
+#[derive(Serialize, ToSchema, Debug)]
+#[schema(as = Error)]
+#[serde(deny_unknown_fields)]
+pub struct ErrorBody {
+    #[schema(example = "Stop not found")]
+    pub error: String,
+}
+
+/// An error response: a status code with an [`ErrorBody`].
+#[derive(Debug)]
+pub struct ApiError {
+    status: StatusCode,
+    message: String,
+}
+
+impl ApiError {
+    fn bad_request(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::BAD_REQUEST,
+            message: message.into(),
+        }
+    }
+
+    fn not_found() -> Self {
+        Self {
+            status: StatusCode::NOT_FOUND,
+            message: "Stop not found".to_owned(),
+        }
+    }
+
+    fn invalid_id() -> Self {
+        Self::bad_request("Invalid stop ID")
+    }
+
+    fn database(error: mongodb::error::Error) -> Self {
+        tracing::error!(%error, "stops: database error");
+        Self {
+            status: StatusCode::INTERNAL_SERVER_ERROR,
+            message: "Database error".to_owned(),
+        }
+    }
+
+    /// Like [`ApiError::database`], but a duplicate stop name is invalid input.
+    fn write(error: mongodb::error::Error) -> Self {
+        if is_duplicate_key(&error) {
+            Self::bad_request("A stop with this name already exists")
+        } else {
+            Self::database(error)
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let body = ErrorBody {
+            error: self.message,
+        };
+        (self.status, Json(body)).into_response()
+    }
+}
+
+/// Malformed JSON, a wrong content type, missing or unknown fields: all 400.
+impl From<JsonRejection> for ApiError {
+    fn from(rejection: JsonRejection) -> Self {
+        Self::bad_request(rejection.body_text())
+    }
+}
+
+fn is_duplicate_key(error: &mongodb::error::Error) -> bool {
+    const DUPLICATE_KEY: i32 = 11000;
+    match error.kind.as_ref() {
+        ErrorKind::Write(WriteFailure::WriteError(error)) => error.code == DUPLICATE_KEY,
+        ErrorKind::Command(error) => error.code == DUPLICATE_KEY,
+        _ => false,
+    }
+}
+
+/// Extracts the `{id}` path parameter: a positive integer, otherwise 400.
+fn stop_id(path: Result<Path<i64>, PathRejection>) -> Result<i64, ApiError> {
+    match path {
+        Ok(Path(id)) if id >= 1 => Ok(id),
+        _ => Err(ApiError::invalid_id()),
+    }
+}
 
 fn stops(state: &AppState) -> Collection<db::stops::Stop> {
     state.db.collection(db::schema::STOPS)
@@ -111,10 +233,10 @@ pub async fn get_stops(State(state): State<AppState>) -> Result<Json<Vec<Stop>>,
         .find(doc! {})
         .sort(doc! { "_id": 1 })
         .await
-        .map_err(database_error)?
+        .map_err(ApiError::database)?
         .try_collect()
         .await
-        .map_err(database_error)?;
+        .map_err(ApiError::database)?;
 
     Ok(Json(stops.into_iter().map(Stop::from).collect()))
 }
@@ -128,18 +250,18 @@ pub async fn get_stops(State(state): State<AppState>) -> Result<Json<Vec<Stop>>,
     request_body = StopInput,
     responses(
         (status = 201, description = "Stop created successfully", body = Stop),
-        (status = 409, description = "A stop with this name already exists"),
-        (status = 422, description = "Invalid input"),
+        (status = 400, description = "Invalid input data", body = ErrorBody),
     )
 )]
 pub async fn create_stop(
     State(state): State<AppState>,
-    Json(input): Json<StopInput>,
+    input: Result<Json<StopInput>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Stop>), ApiError> {
+    let Json(input) = input?;
     let input = input.validated()?;
     let id = db::stops::next_id(&state.db)
         .await
-        .map_err(database_error)?;
+        .map_err(ApiError::database)?;
 
     let stop = db::stops::Stop {
         id,
@@ -156,7 +278,10 @@ pub async fn create_stop(
         has_bench: None,
         has_display: None,
     };
-    stops(&state).insert_one(&stop).await.map_err(write_error)?;
+    stops(&state)
+        .insert_one(&stop)
+        .await
+        .map_err(ApiError::write)?;
 
     Ok((StatusCode::CREATED, Json(stop.into())))
 }
@@ -167,22 +292,25 @@ pub async fn create_stop(
     tag = "Stops",
     operation_id = "getStop",
     summary = "Get stop detail",
-    params(("id" = i64, Path, description = "Stop ID", example = 12)),
+    params(("id" = i64, Path, description = "Stop ID", minimum = 1, example = 12)),
     responses(
         (status = 200, description = "Stop detail", body = Stop),
-        (status = 404, description = "Stop not found"),
+        (status = 400, description = "Invalid stop ID", body = ErrorBody),
+        (status = 404, description = "Stop not found", body = ErrorBody),
     )
 )]
 pub async fn get_stop(
     State(state): State<AppState>,
-    Path(id): Path<i64>,
+    id: Result<Path<i64>, PathRejection>,
 ) -> Result<Json<Stop>, ApiError> {
+    let id = stop_id(id)?;
+
     stops(&state)
         .find_one(doc! { "_id": id })
         .await
-        .map_err(database_error)?
+        .map_err(ApiError::database)?
         .map(|stop| Json(stop.into()))
-        .ok_or_else(|| not_found(id))
+        .ok_or_else(ApiError::not_found)
 }
 
 #[utoipa::path(
@@ -191,20 +319,22 @@ pub async fn get_stop(
     tag = "Stops",
     operation_id = "updateStop",
     summary = "Update a stop",
-    params(("id" = i64, Path, description = "Stop ID", example = 12)),
+    description = "Replaces the editable data of an existing stop. The complete StopInput object must be provided.",
+    params(("id" = i64, Path, description = "Stop ID", minimum = 1, example = 12)),
     request_body = StopInput,
     responses(
         (status = 200, description = "Stop updated successfully", body = Stop),
-        (status = 404, description = "Stop not found"),
-        (status = 409, description = "A stop with this name already exists"),
-        (status = 422, description = "Invalid input"),
+        (status = 400, description = "Invalid stop ID or input data", body = ErrorBody),
+        (status = 404, description = "Stop not found", body = ErrorBody),
     )
 )]
 pub async fn update_stop(
     State(state): State<AppState>,
-    Path(id): Path<i64>,
-    Json(input): Json<StopInput>,
+    id: Result<Path<i64>, PathRejection>,
+    input: Result<Json<StopInput>, JsonRejection>,
 ) -> Result<Json<Stop>, ApiError> {
+    let id = stop_id(id)?;
+    let Json(input) = input?;
     let input = input.validated()?;
 
     // Only the API fields are replaced; extra seed data (lines, position, …) stays.
@@ -221,9 +351,9 @@ pub async fn update_stop(
         )
         .return_document(ReturnDocument::After)
         .await
-        .map_err(write_error)?
+        .map_err(ApiError::write)?
         .map(|stop| Json(stop.into()))
-        .ok_or_else(|| not_found(id))
+        .ok_or_else(ApiError::not_found)
 }
 
 #[utoipa::path(
@@ -232,61 +362,45 @@ pub async fn update_stop(
     tag = "Stops",
     operation_id = "deleteStop",
     summary = "Delete a stop",
-    params(("id" = i64, Path, description = "Stop ID", example = 12)),
+    params(("id" = i64, Path, description = "Stop ID", minimum = 1, example = 12)),
     responses(
         (status = 204, description = "Stop deleted successfully"),
-        (status = 404, description = "Stop not found"),
+        (status = 400, description = "Invalid stop ID", body = ErrorBody),
+        (status = 404, description = "Stop not found", body = ErrorBody),
     )
 )]
 pub async fn delete_stop(
     State(state): State<AppState>,
-    Path(id): Path<i64>,
+    id: Result<Path<i64>, PathRejection>,
 ) -> Result<StatusCode, ApiError> {
+    let id = stop_id(id)?;
+
     let result = stops(&state)
         .delete_one(doc! { "_id": id })
         .await
-        .map_err(database_error)?;
+        .map_err(ApiError::database)?;
 
     if result.deleted_count == 0 {
-        Err(not_found(id))
+        Err(ApiError::not_found())
     } else {
         Ok(StatusCode::NO_CONTENT)
     }
 }
 
-fn not_found(id: i64) -> ApiError {
-    (StatusCode::NOT_FOUND, format!("Stop {id} not found"))
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn unprocessable(message: &str) -> ApiError {
-    (StatusCode::UNPROCESSABLE_ENTITY, message.to_owned())
-}
+    #[test]
+    fn image_urls() {
+        assert!(is_valid_image_url("https://example.com/stops/cejl.jpg"));
+        assert!(is_valid_image_url("http://example.com/a.png"));
+        assert!(is_valid_image_url("/images/stops/adaExchange.png"));
 
-/// Like [`database_error`], but reports a duplicate stop name as 409.
-fn write_error(error: Error) -> ApiError {
-    if is_duplicate_key(&error) {
-        (
-            StatusCode::CONFLICT,
-            "A stop with this name already exists".to_owned(),
-        )
-    } else {
-        database_error(error)
+        assert!(!is_valid_image_url("not a url"));
+        assert!(!is_valid_image_url("example.com/a.png"));
+        assert!(!is_valid_image_url("ftp://example.com/a.png"));
+        assert!(!is_valid_image_url("javascript:alert(1)"));
+        assert!(!is_valid_image_url("//evil.example/a.png"));
     }
-}
-
-fn is_duplicate_key(error: &Error) -> bool {
-    const DUPLICATE_KEY: i32 = 11000;
-    match error.kind.as_ref() {
-        ErrorKind::Write(WriteFailure::WriteError(error)) => error.code == DUPLICATE_KEY,
-        ErrorKind::Command(error) => error.code == DUPLICATE_KEY,
-        _ => false,
-    }
-}
-
-fn database_error(error: Error) -> ApiError {
-    tracing::error!(%error, "stops: database error");
-    (
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "Database error".to_owned(),
-    )
 }

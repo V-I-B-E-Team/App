@@ -77,11 +77,15 @@
               }
             }
           },
-          "409": {
-            "description": "A stop with this name already exists"
-          },
-          "422": {
-            "description": "Invalid input"
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -101,7 +105,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             },
             "example": 12
           }
@@ -117,8 +122,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid stop ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Stop not found"
+            "description": "Stop not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -127,6 +149,7 @@
           "Stops"
         ],
         "summary": "Update a stop",
+        "description": "Replaces the editable data of an existing stop. The complete StopInput object must be provided.",
         "operationId": "updateStop",
         "parameters": [
           {
@@ -136,7 +159,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             },
             "example": 12
           }
@@ -162,14 +186,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid stop ID or input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Stop not found"
-          },
-          "409": {
-            "description": "A stop with this name already exists"
-          },
-          "422": {
-            "description": "Invalid input"
+            "description": "Stop not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -187,7 +222,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             },
             "example": 12
           }
@@ -196,8 +232,25 @@
           "204": {
             "description": "Stop deleted successfully"
           },
+          "400": {
+            "description": "Invalid stop ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Stop not found"
+            "description": "Stop not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -226,6 +279,20 @@
   },
   "components": {
     "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "The `Error` schema: body of every error response.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Stop not found"
+          }
+        },
+        "additionalProperties": false
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -268,21 +335,26 @@
               "string",
               "null"
             ],
-            "example": "https://example.com/stops/cejl.jpg"
+            "format": "uri",
+            "example": "https://example.com/stops/cejl.jpg",
+            "maxLength": 255
           },
           "name": {
             "type": "string",
-            "example": "Cejl"
+            "example": "Cejl",
+            "maxLength": 255,
+            "minLength": 1
           },
           "wheelchair_accessible": {
             "type": "boolean",
             "example": true
           }
-        }
+        },
+        "additionalProperties": false
       },
       "StopInput": {
         "type": "object",
-        "description": "The writable fields of a stop (body of create and update).",
+        "description": "The editable fields of a stop (body of create and update).",
         "required": [
           "name",
           "wheelchair_accessible",
@@ -303,17 +375,22 @@
               "string",
               "null"
             ],
-            "example": "https://example.com/stops/cejl.jpg"
+            "format": "uri",
+            "example": "https://example.com/stops/cejl.jpg",
+            "maxLength": 255
           },
           "name": {
             "type": "string",
-            "example": "Cejl"
+            "example": "Cejl",
+            "maxLength": 255,
+            "minLength": 1
           },
           "wheelchair_accessible": {
             "type": "boolean",
             "example": true
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Team": {
         "type": "object",
