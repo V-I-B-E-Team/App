@@ -62,16 +62,18 @@ pub fn collections() -> Vec<CollectionSpec> {
                 "$jsonSchema": {
                     "bsonType": "object",
                     "required": [
-                        "_id", "name", "image_url", "is_transfer", "x", "y",
+                        "_id", "name", "lines", "image_url", "is_transfer", "transfer_lines", "x", "y",
                         "wheelchair_accessible", "has_shelter", "has_bench",
                         "has_ticket_machine", "has_display",
                     ],
                     "additionalProperties": false,
                     "properties": {
-                        "_id": { "bsonType": "binData" }, // PK
+                        "_id": { "bsonType": "long" }, // PK
                         "name": { "bsonType": "string", "maxLength": 255 },
                         "image_url": { "bsonType": "string", "maxLength": 255 },
+                        "lines": { "bsonType": "array", "items": { "bsonType": "string" } },
                         "is_transfer": { "bsonType": "bool" },
+                        "transfer_lines": { "bsonType": "array", "items": { "bsonType": "string" } },
                         "x": { "bsonType": "double" },
                         "y": { "bsonType": "double" },
                         "wheelchair_accessible": { "bsonType": "bool" },
