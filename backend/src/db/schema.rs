@@ -24,36 +24,77 @@ pub struct CollectionSpec {
 }
 
 pub const TEAMS: &str = "teams";
+pub const STOPS: &str = "stops";
 
 /// All collections the application uses.
 pub fn collections() -> Vec<CollectionSpec> {
-    vec![CollectionSpec {
-        name: TEAMS,
-        validator: doc! {
-            "$jsonSchema": {
-                "bsonType": "object",
-                "required": ["name", "members"],
-                "properties": {
-                    "name": { "bsonType": "string", "minLength": 1 },
-                    "members": {
-                        "bsonType": "array",
-                        "items": { "bsonType": "string" },
+    vec![
+        CollectionSpec {
+            name: TEAMS,
+            validator: doc! {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["name", "members"],
+                    "properties": {
+                        "name": { "bsonType": "string", "minLength": 1 },
+                        "members": {
+                            "bsonType": "array",
+                            "items": { "bsonType": "string" },
+                        },
                     },
                 },
             },
+            indexes: vec![
+                IndexModel::builder()
+                    .keys(doc! { "name": 1 })
+                    .options(
+                        IndexOptions::builder()
+                            .name("teams_name_unique".to_owned())
+                            .unique(true)
+                            .build(),
+                    )
+                    .build(),
+            ],
         },
-        indexes: vec![
-            IndexModel::builder()
-                .keys(doc! { "name": 1 })
-                .options(
-                    IndexOptions::builder()
-                        .name("teams_name_unique".to_owned())
-                        .unique(true)
-                        .build(),
-                )
-                .build(),
-        ],
-    }]
+        CollectionSpec {
+            name: STOPS,
+            validator: doc! {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": [
+                        "_id", "name", "image_url", "is_transfer", "x", "y",
+                        "wheelchair_accessible", "has_shelter", "has_bench",
+                        "has_ticket_machine", "has_display",
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "_id": { "bsonType": "binData" }, // PK
+                        "name": { "bsonType": "string", "maxLength": 255 },
+                        "image_url": { "bsonType": "string", "maxLength": 255 },
+                        "is_transfer": { "bsonType": "bool" },
+                        "x": { "bsonType": "double" },
+                        "y": { "bsonType": "double" },
+                        "wheelchair_accessible": { "bsonType": "bool" },
+                        "has_shelter": { "bsonType": "bool" },
+                        "has_bench": { "bsonType": "bool" },
+                        "has_ticket_machine": { "bsonType": "bool" },
+                        "has_display": { "bsonType": "bool" },
+                    },
+                },
+            },
+            indexes: vec![
+                IndexModel::builder()
+                    .keys(doc! { "name" : 1})
+                    .options(
+                        IndexOptions::builder()
+                            .name("stops_name_unique".to_owned())
+                            .unique(true)
+                            .build(),
+                    )
+                    .build(),
+            ],
+        },
+    ]
 }
 
 /// Creates or updates all collections, validators and indexes.

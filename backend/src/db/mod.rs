@@ -13,6 +13,7 @@
 
 pub mod schema;
 pub mod seed;
+pub mod stops;
 
 use std::time::Duration;
 
