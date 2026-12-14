@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel older runs of the same branch / PR when a new commit is pushed.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.96" # keep in sync with RUST_VERSION in backend/Dockerfile
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+      - name: OpenAPI spec is up to date
+        run: |
+          cargo run --locked --quiet -- openapi > ../frontend/openapi.json
+          git diff --exit-code -- ../frontend/openapi.json \
+            || { echo "::error::frontend/openapi.json is outdated. Run ./update_api.sh and commit the result."; exit 1; }
+
+  frontend:
+    name: Frontend (lint, API client, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: frontend/package.json
+
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+
+      - name: Generated API client is up to date
+        run: |
+          bun run generate-api
+          git diff --exit-code -- src/api \
+            || { echo "::error::src/api/generated.ts is outdated. Run ./update_api.sh and commit the result."; exit 1; }
+
+      # `next build` also type-checks the project.
+      - run: bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  docker:
+    name: Docker image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend, caddy]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      # Builds the last stage, exactly what Tour de Cloud deploys.
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.service }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  config:
+    name: Deployment config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate tourdeapp.yaml against the Tour de Cloud schema
+        run: |
+          pip install --quiet jsonschema pyyaml
+          curl -sSf https://tourde.cloud/api/v2/schema -o /tmp/tdc-schema.json
+          python3 - <<'PY'
+          import json, yaml, jsonschema
+          schema = json.load(open("/tmp/tdc-schema.json"))
+          jsonschema.validate(yaml.safe_load(open("tourdeapp.yaml")), schema)
+          print("tourdeapp.yaml is valid")
+          PY
+
+      - name: Validate compose.yaml
+        run: docker compose config --quiet
+        env:
+          MONGO_PASSWORD: ci-dummy
+
+      - name: No hardcoded MongoDB password
+        run: |
+          if git grep -nE 'mongodb://[^:]+:[^{$@]+@' -- ':!*.md' ':!.env.example'; then
+            echo "::error::Hardcoded MongoDB credentials found. Use {{MONGO_PASSWORD}} / \${MONGO_PASSWORD}."
+            exit 1
+          fi

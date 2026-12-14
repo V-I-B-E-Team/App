@@ -1,9 +1,19 @@
-:80 {
-    handle /api/* {
-        reverse_proxy {$BACKEND_UPSTREAM}
-    }
+{
+	# The admin API isn't needed in production.
+	admin off
+}
 
-    handle {
-        reverse_proxy {$WEB_UPSTREAM}
-    }
+:80 {
+	encode zstd gzip
+
+	# Backend: REST API, Swagger UI and the OpenAPI spec.
+	@backend path /api/* /swagger-ui* /api-docs/*
+	handle @backend {
+		reverse_proxy {$BACKEND_UPSTREAM}
+	}
+
+	# Everything else goes to the Next.js frontend.
+	handle {
+		reverse_proxy {$WEB_UPSTREAM}
+	}
 }

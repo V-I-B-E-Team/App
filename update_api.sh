@@ -1,63 +1,31 @@
 #!/usr/bin/env bash
+# Regenerates the frontend API client from the backend's OpenAPI spec.
+#
+#   1. backend `openapi` command -> frontend/openapi.json (no database needed)
+#   2. orval                      -> frontend/src/api/generated.ts
+#
+# Only Docker is required. Commit both generated files; CI fails if they're
+# out of date.
 
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DATABASE_CONTAINER="tourde-database-api-local"
-SERVER_CONTAINER="tourde-server-api-local"
+BUN_IMAGE="oven/bun:1.4.2"
 
-cleanup() {
-  docker rm -f "$SERVER_CONTAINER" "$DATABASE_CONTAINER" >/dev/null 2>&1 || true
-}
+echo "Building backend..."
+docker build --quiet --target debug -t vibe-server:openapi "$ROOT_DIR/backend" >/dev/null
 
-trap cleanup EXIT INT TERM
+echo "Exporting OpenAPI spec..."
+docker run --rm vibe-server:openapi /app/target/debug/backend openapi \
+  > "$ROOT_DIR/frontend/openapi.json"
 
-cleanup
-
-docker build --network host -t tourde-server:local "$ROOT_DIR/backend"
-
-docker run -d \
-  --name "$DATABASE_CONTAINER" \
-  --network host \
-  -e MONGO_INITDB_ROOT_USERNAME=root \
-  -e MONGO_INITDB_ROOT_PASSWORD=procMIkradesHESLOzmrde \
-  mongo:latest --port 6767 >/dev/null
-
-until docker exec "$DATABASE_CONTAINER" \
-  mongosh --quiet \
-  --host 127.0.0.1 \
-  --port 6767 \
-  --username root \
-  --password procMIkradesHESLOzmrde \
-  --authenticationDatabase admin \
-  --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null | grep -q 1; do
-  sleep 1
-done
-
-docker run -d \
-  --name "$SERVER_CONTAINER" \
-  --network host \
-  tourde-server:local >/dev/null
-
-for attempt in $(seq 1 60); do
-  if curl --fail --silent http://localhost:8000/api/v1/health >/dev/null; then
-    break
-  fi
-
-  if [ "$attempt" -eq 60 ]; then
-    echo "API did not become ready. Container logs:" >&2
-    docker logs "$SERVER_CONTAINER" >&2
-    exit 1
-  fi
-
-  sleep 1
-done
-
+echo "Generating TypeScript client..."
 docker run --rm \
-  --network host \
   --user "$(id -u):$(id -g)" \
   -e HOME=/tmp \
   -v "$ROOT_DIR/frontend:/app" \
   -w /app \
-  oven/bun:1.4.2 \
+  "$BUN_IMAGE" \
   sh -c 'bun install --frozen-lockfile && bun run generate-api'
+
+echo "Done: frontend/openapi.json and frontend/src/api/generated.ts updated."
