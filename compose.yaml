@@ -1,18 +1,30 @@
+# Local development stack. Mirrors tourdeapp.yaml (production) as closely as
+# possible, but runs the debug builds of the backend and frontend.
+#
+#   cp .env.example .env      # once
+#   docker compose up --build --watch
+#
+# The app is then available at http://localhost (through Caddy, like in prod).
+
+name: vibe
+
 services:
   database:
-    image: mongo:latest
-    command: ["mongod", "--bind_ip_all"]
-    ports:
-      - "6767:27017"
+    # Keep in sync with tourdeapp.yaml: Tour de Cloud only supports MongoDB 4.4
+    # (its CPUs have no AVX, which MongoDB 5+ requires).
+    image: mongo:4.4-focal
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: procMIkradesHESLOzmrde
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env (see .env.example)}
+    ports:
+      # Only reachable from this machine (for Compass / mongosh).
+      - "127.0.0.1:${MONGO_PORT:-6767}:27017"
+    volumes:
+      # Production has NO persistent storage. Run `docker compose down -v`
+      # to start from an empty database like a fresh deployment does.
+      - mongo-data:/data/db
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mongosh --quiet --host localhost --port 27017 --username root --password procMIkradesHESLOzmrde --authenticationDatabase admin --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1",
-        ]
+      test: ["CMD", "mongo", "--quiet", "--eval", "quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -21,33 +33,57 @@ services:
     build:
       context: ./backend
       target: debug
-    ports:
-      - "8000:8000"
     environment:
-      MONGODB_URI: mongodb://root:procMIkradesHESLOzmrde@database:27017/?authSource=admin
+      MONGODB_URI: mongodb://root:${MONGO_PASSWORD}@database:27017/?authSource=admin
+      RUST_LOG: ${RUST_LOG:-info,tower_http=debug}
+    ports:
+      - "127.0.0.1:8000:8000"
     depends_on:
       database:
         condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend/src
+        - action: rebuild
+          path: ./backend/Cargo.toml
 
   web:
     build:
       context: ./frontend
       target: debug
     ports:
-      - "3000:3000"
-    environment:
-      BACKEND_URL: http://server:8000
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - server
+      server:
+        condition: service_healthy
+    develop:
+      watch:
+        # Hot reload: source changes are copied into the running container.
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/next.config.ts
 
   caddy:
     build:
       context: ./caddy
     ports:
-      - "80:80"
+      - "${HTTP_PORT:-80}:80"
     environment:
       BACKEND_UPSTREAM: http://server:8000
       WEB_UPSTREAM: http://web:3000
     depends_on:
-      - server
-      - web
+      server:
+        condition: service_healthy
+      web:
+        condition: service_started
+
+volumes:
+  mongo-data:
