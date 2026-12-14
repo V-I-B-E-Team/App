@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './shadcn.css';
+@import './theme.css';
+
+:root {
+	--background: var(--color-light);
+	--foreground: var(--color-dark);
+}
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--font-sans: var(--font-geist-sans);
+	--font-mono: var(--font-geist-mono);
+}
+
+/* @media (prefers-color-scheme: dark) {
+	:root {
+		--background: var(--color-dark);
+		--foreground: var(--color-light);
+	}
+} */
+
+body {
+	background: var(--background);
+	color: var(--foreground);
+}
