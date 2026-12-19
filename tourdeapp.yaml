@@ -1,4 +1,10 @@
 # $schema: https://tourde.cloud/api/v2/schema
+#
+# {{MONGO_PASSWORD}} is replaced by the upload action with the MONGO_PASSWORD
+# GitHub secret (see .github/workflows/deploy.yml). Don't put secrets here.
+#
+# Note: Tour de Cloud builds the LAST stage of each Dockerfile (there is no
+# `target` option), so the production stage must stay last.
 
 exposedPort: 80
 
@@ -6,22 +12,23 @@ containers:
   - name: web
     image: registry.tourde.cloud/v_i_b_e/web
     port: 3000
-    env:
-      BACKEND_URL: http://localhost:8000
 
   - name: server
     image: registry.tourde.cloud/v_i_b_e/server
     port: 8000
     env:
-      MONGODB_URI: mongodb://root:procMIkradesHESLOzmrde@localhost:27017/?authSource=admin
+      MONGODB_URI: mongodb://root:{{MONGO_PASSWORD}}@localhost:27017/?authSource=admin
 
+  # No persistent storage on Tour de Cloud: the backend recreates the database
+  # structure on every start (backend/src/db). MongoDB 5+ needs AVX, which
+  # Tour de Cloud's CPUs don't have, hence 4.4.
   - name: database
     image: mongo
     tag: "4.4-focal"
     port: 27017
     env:
       MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: procMIkradesHESLOzmrde
+      MONGO_INITDB_ROOT_PASSWORD: "{{MONGO_PASSWORD}}"
 
   - name: caddy
     image: registry.tourde.cloud/v_i_b_e/caddy

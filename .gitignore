@@ -1,0 +1,12 @@
+# Local secrets (see .env.example)
+.env
+.env.*
+!.env.example
+
+# Leftovers from the old submodule checkout
+.submodule-backup/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

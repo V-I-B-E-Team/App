@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 
+# Never run two uploads at the same time.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -13,10 +18,12 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-        with:
-          submodules: true
 
       - name: Upload to Tour de Cloud
-        uses: studentscangrow/upload-app@v27
+        # Pinned to a commit because this third-party action receives our token.
+        uses: studentscangrow/upload-app@64fce7c50002c582fe711636b08055aaf417faef # v27.0.0
+        env:
+          # Substituted into {{MONGO_PASSWORD}} in tourdeapp.yaml.
+          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
         with:
           tdc_token: ${{ secrets.TDC_TOKEN }}
