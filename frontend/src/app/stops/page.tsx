@@ -23,18 +23,37 @@ const busStops = [
 	},
 ];
 
+import { getStops } from '@/api/generated';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from 'cn';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 export default function StopsPage() {
-	const [stops, setStops] = useState<(typeof busStops)[number][] | null>(busStops);
+	const [stops, setStops] = useState<any>();
+
+	const fetchStops = async () => {
+		try {
+			const response = await getStops();
+			if (!response) throw new Error('Failed to fetch stops');
+			setStops(response.data);
+		} catch (err) {
+			console.error(err);
+			setStops(busStops);
+		}
+	};
+
+	useEffect(() => {
+		void fetchStops();
+	}, []);
 
 	const pathname = usePathname();
 	const router = useRouter();
+
+	const dialogAnimationStyle = 'data-closed:slide-out-to-right-5 data-open:fade-in data-closed:fade-out data-open:slide-in-from-right-5 data-closed:animate-out data-open:animate-in duration-100';
 
 	return (
 		<main className='flex flex-col items-center py-8'>
@@ -43,10 +62,10 @@ export default function StopsPage() {
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
 					{stops ? (
 						stops.length ? (
-							stops.map((stop, idx) => (
-								<>
-									<Dialog onOpenChange={(open) => !open && router.push('/stops')} open={pathname.endsWith(stop.id.toString())} key={'stop-dialog-' + idx}>
-										<DialogContent className='bg-light rounded'>
+							stops.map((stop: any) => (
+								<Fragment key={`stop-${stop.id}`}>
+									<Dialog onOpenChange={(open) => !open && router.push('/stops')} open={pathname.endsWith(stop.id.toString())}>
+										<DialogContent allowDefaultStyles={false} className={cn('top-0 right-0 z-50 fixed flex flex-col gap-6 bg-popover p-6 h-full', dialogAnimationStyle)}>
 											<DialogHeader>
 												<DialogTitle className='font-bold text-xl'>{stop.name}</DialogTitle>
 											</DialogHeader>
@@ -55,7 +74,7 @@ export default function StopsPage() {
 											</div>
 										</DialogContent>
 									</Dialog>
-									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`} key={stop.id}>
+									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
 										<article className='flex flex-col shadow aspect-4/3 text-light'>
 											<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
 												<h2 className='font-bold text-xl'>{stop.name}</h2>
@@ -69,7 +88,7 @@ export default function StopsPage() {
 											</div>
 										</article>
 									</Link>
-								</>
+								</Fragment>
 							))
 						) : (
 							<p className='col-span-3'>Žádné zastávky k zobrazení</p>
