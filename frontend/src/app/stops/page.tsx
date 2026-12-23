@@ -37,9 +37,9 @@ export default function StopsPage() {
 
 	const fetchStops = async () => {
 		try {
-			const response = await getStops();
+			const response = getStops();
 			if (!response) throw new Error('Failed to fetch stops');
-			setStops(response.data);
+			setStops((await response).data);
 		} catch (err) {
 			console.error(err);
 			setStops(busStops);

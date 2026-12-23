@@ -42,8 +42,8 @@ export default function StopDialog({ stop }: StopDialogProps) {
 						const Component = stopPropertyComponents[property as keyof typeof stopPropertyComponents];
 						if (areStopDetailsShown) {
 							return (
-								<div className='flex items-center gap-2'>
-									<div key={idx} className={cn(buttonVariants({ variant: 'default', size: 'icon' }), 'pointer-events-none')}>
+								<div key={idx} className='flex items-center gap-2'>
+									<div className={cn(buttonVariants({ variant: 'default', size: 'icon' }), 'pointer-events-none')}>
 										<Component className='size-5' />
 									</div>
 									<span className='text-black'>{property}</span>
