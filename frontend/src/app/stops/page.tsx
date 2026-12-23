@@ -29,8 +29,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from 'cn';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
+import StopDialog from './StopDialog';
 
 export default function StopsPage() {
 	const [stops, setStops] = useState<any>();
@@ -50,11 +50,6 @@ export default function StopsPage() {
 		void fetchStops();
 	}, []);
 
-	const pathname = usePathname();
-	const router = useRouter();
-
-	const dialogAnimationStyle = 'data-closed:slide-out-to-right-5 data-open:fade-in data-closed:fade-out data-open:slide-in-from-right-5 data-closed:animate-out data-open:animate-in duration-100';
-
 	return (
 		<main className='flex flex-col items-center py-8'>
 			<div className='w-7xl max-w-[95vw]'>
@@ -64,16 +59,7 @@ export default function StopsPage() {
 						stops.length ? (
 							stops.map((stop: any) => (
 								<Fragment key={`stop-${stop.id}`}>
-									<Dialog onOpenChange={(open) => !open && router.push('/stops')} open={pathname.endsWith(stop.id.toString())}>
-										<DialogContent allowDefaultStyles={false} className={cn('top-0 right-0 z-50 fixed flex flex-col gap-6 bg-popover p-6 h-full', dialogAnimationStyle)}>
-											<DialogHeader>
-												<DialogTitle className='font-bold text-xl'>{stop.name}</DialogTitle>
-											</DialogHeader>
-											<div>
-												<Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />
-											</div>
-										</DialogContent>
-									</Dialog>
+									<StopDialog stop={stop} />
 									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
 										<article className='flex flex-col shadow aspect-4/3 text-light'>
 											<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
