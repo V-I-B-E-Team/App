@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 # Regenerates the frontend API client from the backend's OpenAPI spec.
 #
 #   1. backend `openapi` command -> frontend/openapi.json (no database needed)
