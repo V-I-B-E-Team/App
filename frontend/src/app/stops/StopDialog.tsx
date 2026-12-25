@@ -8,15 +8,15 @@ import { useState } from 'react';
 import { HasShelterIcon, HasTicketMachineIcon, WheelchairAccessibleIcon } from './icons';
 
 type StopDialogProps = {
-	stop: Pick<Stop, 'id' | 'name' | 'image_url'>;
+	stop: Stop;
 };
 
 const dialogAnimationStyle = 'data-closed:slide-out-to-right-5 data-open:fade-in data-closed:fade-out data-open:slide-in-from-right-5 data-closed:animate-out data-open:animate-in duration-100';
 
 const stopPropertyComponents = {
-	'Má přístřešek': HasShelterIcon,
-	'Má automat': HasTicketMachineIcon,
-	'Bezbariérový přístup': WheelchairAccessibleIcon,
+	has_shelter: { icon: HasShelterIcon, label: 'Má přístřešek' },
+	has_ticket_machine: { icon: HasTicketMachineIcon, label: 'Má automat' },
+	wheelchair_accessible: { icon: WheelchairAccessibleIcon, label: 'Bezbariérový přístup' },
 };
 
 export default function StopDialog({ stop }: StopDialogProps) {
@@ -24,8 +24,15 @@ export default function StopDialog({ stop }: StopDialogProps) {
 	const pathname = usePathname();
 	const [areStopDetailsShown, toggleStopDetailsVisibility] = useState(false);
 
+	function handleOpenChange(open: boolean) {
+		if (!open) {
+			router.push('/stops');
+		}
+		toggleStopDetailsVisibility(false);
+	}
+
 	return (
-		<Dialog onOpenChange={(open) => !open && router.push('/stops')} open={pathname.endsWith(stop.id.toString())}>
+		<Dialog onOpenChange={handleOpenChange} open={pathname.endsWith(stop.id.toString())}>
 			<DialogContent allowDefaultStyles={false} className={cn('top-0 right-0 z-50 fixed flex flex-col gap-6 bg-popover p-6 h-full', dialogAnimationStyle)}>
 				<DialogHeader>
 					<DialogTitle className='font-bold text-xl'>{stop.name}</DialogTitle>
@@ -37,30 +44,35 @@ export default function StopDialog({ stop }: StopDialogProps) {
 							<path fill='currentColor' d='M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6l-6 6z' />
 						</svg>
 					</Button>
-					{Object.keys(stopPropertyComponents).map((property, idx) => {
-						const Component = stopPropertyComponents[property as keyof typeof stopPropertyComponents];
-						if (areStopDetailsShown) {
-							return (
-								<div key={idx} className='flex items-center gap-2'>
-									<div className={cn(buttonVariants({ variant: 'default', size: 'icon' }), 'pointer-events-none')}>
-										<Component className='size-5' />
+					{Object.keys(stopPropertyComponents)
+						.sort((a, b) => Number(stop[b as keyof typeof stop]) - Number(stop[a as keyof typeof stop]))
+						.map((key, idx) => {
+							const property = stopPropertyComponents[key as keyof typeof stopPropertyComponents];
+							const Icon = property.icon;
+
+							const isUnavailable = stop[key as keyof typeof stop] !== true;
+
+							if (areStopDetailsShown) {
+								return (
+									<div key={idx} className={cn('flex items-center gap-2', isUnavailable && 'opacity-50')}>
+										<div className={cn(buttonVariants({ variant: isUnavailable ? 'ghost' : 'default', size: 'icon' }), 'pointer-events-none')}>
+											<Icon className='size-5' />
+										</div>
+										<span className={cn('text-black', isUnavailable && 'line-through')}>{property.label}</span>
 									</div>
-									<span className='text-black'>{property}</span>
-								</div>
-							);
-						} else {
-							return (
-								<div key={idx} className={cn(buttonVariants({ variant: 'default', size: 'icon' }), 'pointer-events-none')}>
-									<Component className='size-5' />
-								</div>
-							);
-						}
-					})}
+								);
+							} else {
+								if (isUnavailable) return;
+								return (
+									<div key={idx} className={cn(buttonVariants({ variant: 'default', size: 'icon' }), 'pointer-events-none transition-none!')}>
+										<Icon className='size-5' />
+									</div>
+								);
+							}
+						})}
 				</div>
 
-				<div>
-					{stop.image_url && <Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />}
-				</div>
+				<div>{stop.image_url && <Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />}</div>
 			</DialogContent>
 		</Dialog>
 	);

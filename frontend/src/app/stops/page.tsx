@@ -1,28 +1,5 @@
 'use client';
 
-const busStops = [
-	{
-		id: 1,
-		name: 'Central Station',
-		image_url: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957',
-	},
-	{
-		id: 2,
-		name: 'Riverside Park',
-		image_url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4',
-	},
-	{
-		id: 3,
-		name: 'Old Town Square',
-		image_url: 'https://images.unsplash.com/photo-1500534623283-312aade485b7',
-	},
-	{
-		id: 4,
-		name: 'Airport Terminal',
-		image_url: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05',
-	},
-];
-
 import { getStops, type Stop } from '@/api/generated';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
@@ -31,15 +8,18 @@ import { Fragment, useEffect, useState } from 'react';
 import StopDialog from './StopDialog';
 
 export default function StopsPage() {
-	const [stops, setStops] = useState<Pick<Stop, 'id' | 'name' | 'image_url'>[] | null>(null);
+	const [stops, setStops] = useState<Stop[] | null>(null);
 
 	useEffect(() => {
-		getStops()
-			.then((response) => setStops(response.data))
-			.catch((err) => {
+		async function syncStopsState() {
+			try {
+				const response = await getStops();
+				setStops(response.data);
+			} catch (err) {
 				console.error(err);
-				setStops(busStops);
-			});
+			}
+		}
+		syncStopsState();
 	}, []);
 
 	return (
@@ -61,9 +41,7 @@ export default function StopsPage() {
 													<path fill='currentColor' d='M16 12a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2' />
 												</svg>
 											</div>
-											<div className='relative shimmer grow'>
-												{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}
-											</div>
+											<div className='relative shimmer grow'>{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}</div>
 										</article>
 									</Link>
 								</Fragment>
