@@ -2,6 +2,7 @@
 //!
 //! Follows the assignment's OpenAPI spec: every error is a JSON
 //! `{ "error": "..." }` body, invalid input or IDs are 400, unknown IDs 404.
+//! Operations that modify data require the administrator API key ([`Admin`]).
 
 use axum::{
     Json,
@@ -9,7 +10,7 @@ use axum::{
         Path, State,
         rejection::{JsonRejection, PathRejection},
     },
-    http::StatusCode,
+    http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
 use futures_util::TryStreamExt;
@@ -22,6 +23,7 @@ use mongodb::{
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use super::auth::Admin;
 use crate::{AppState, db};
 
 const MAX_LENGTH: usize = 255;
@@ -157,6 +159,13 @@ impl ApiError {
         }
     }
 
+    pub fn unauthorized() -> Self {
+        Self {
+            status: StatusCode::UNAUTHORIZED,
+            message: "Missing or invalid administrator API key".to_owned(),
+        }
+    }
+
     fn not_found() -> Self {
         Self {
             status: StatusCode::NOT_FOUND,
@@ -191,7 +200,14 @@ impl IntoResponse for ApiError {
         let body = ErrorBody {
             error: self.message,
         };
-        (self.status, Json(body)).into_response()
+        let mut response = (self.status, Json(body)).into_response();
+        if self.status == StatusCode::UNAUTHORIZED {
+            response.headers_mut().insert(
+                header::WWW_AUTHENTICATE,
+                header::HeaderValue::from_static("Bearer"),
+            );
+        }
+        response
     }
 }
 
@@ -251,12 +267,15 @@ pub async fn get_stops(State(state): State<AppState>) -> Result<Json<Vec<Stop>>,
     operation_id = "createStop",
     summary = "Create a new stop",
     request_body = StopInput,
+    security(("AdminApiKey" = [])),
     responses(
         (status = 201, description = "Stop created successfully", body = Stop),
         (status = 400, description = "Invalid input data", body = ErrorBody),
+        (status = 401, description = "Missing or invalid administrator API key", body = ErrorBody),
     )
 )]
 pub async fn create_stop(
+    _: Admin,
     State(state): State<AppState>,
     input: Result<Json<StopInput>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Stop>), ApiError> {
@@ -325,13 +344,16 @@ pub async fn get_stop(
     description = "Replaces the editable data of an existing stop. The complete StopInput object must be provided.",
     params(("id" = i64, Path, description = "Stop ID", minimum = 1, example = 12)),
     request_body = StopInput,
+    security(("AdminApiKey" = [])),
     responses(
         (status = 200, description = "Stop updated successfully", body = Stop),
         (status = 400, description = "Invalid stop ID or input data", body = ErrorBody),
+        (status = 401, description = "Missing or invalid administrator API key", body = ErrorBody),
         (status = 404, description = "Stop not found", body = ErrorBody),
     )
 )]
 pub async fn update_stop(
+    _: Admin,
     State(state): State<AppState>,
     id: Result<Path<i64>, PathRejection>,
     input: Result<Json<StopInput>, JsonRejection>,
@@ -366,13 +388,16 @@ pub async fn update_stop(
     operation_id = "deleteStop",
     summary = "Delete a stop",
     params(("id" = i64, Path, description = "Stop ID", minimum = 1, example = 12)),
+    security(("AdminApiKey" = [])),
     responses(
         (status = 204, description = "Stop deleted successfully"),
         (status = 400, description = "Invalid stop ID", body = ErrorBody),
+        (status = 401, description = "Missing or invalid administrator API key", body = ErrorBody),
         (status = 404, description = "Stop not found", body = ErrorBody),
     )
 )]
 pub async fn delete_stop(
+    _: Admin,
     State(state): State<AppState>,
     id: Result<Path<i64>, PathRejection>,
 ) -> Result<StatusCode, ApiError> {

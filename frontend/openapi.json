@@ -86,8 +86,23 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid administrator API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminApiKey": []
+          }
+        ]
       }
     },
     "/api/v1/stops/{id}": {
@@ -196,6 +211,16 @@
               }
             }
           },
+          "401": {
+            "description": "Missing or invalid administrator API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Stop not found",
             "content": {
@@ -206,7 +231,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminApiKey": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -242,6 +272,16 @@
               }
             }
           },
+          "401": {
+            "description": "Missing or invalid administrator API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Stop not found",
             "content": {
@@ -252,7 +292,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminApiKey": []
+          }
+        ]
       }
     },
     "/api/v1/team": {
@@ -412,6 +457,14 @@
             "type": "string"
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "AdminApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "API Key",
+        "description": "Administrator API key required for operations that modify data."
       }
     }
   },

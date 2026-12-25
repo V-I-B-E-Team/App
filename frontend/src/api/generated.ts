@@ -179,10 +179,15 @@ export type createStopResponse400 = {
   status: 400
 }
 
+export type createStopResponse401 = {
+  data: Error
+  status: 401
+}
+
 export type createStopResponseSuccess = (createStopResponse201) & {
   headers: Headers;
 };
-export type createStopResponseError = (createStopResponse400) & {
+export type createStopResponseError = (createStopResponse400 | createStopResponse401) & {
   headers: Headers;
 };
 
@@ -282,6 +287,11 @@ export type updateStopResponse400 = {
   status: 400
 }
 
+export type updateStopResponse401 = {
+  data: Error
+  status: 401
+}
+
 export type updateStopResponse404 = {
   data: Error
   status: 404
@@ -290,7 +300,7 @@ export type updateStopResponse404 = {
 export type updateStopResponseSuccess = (updateStopResponse200) & {
   headers: Headers;
 };
-export type updateStopResponseError = (updateStopResponse400 | updateStopResponse404) & {
+export type updateStopResponseError = (updateStopResponse400 | updateStopResponse401 | updateStopResponse404) & {
   headers: Headers;
 };
 
@@ -337,6 +347,11 @@ export type deleteStopResponse400 = {
   status: 400
 }
 
+export type deleteStopResponse401 = {
+  data: Error
+  status: 401
+}
+
 export type deleteStopResponse404 = {
   data: Error
   status: 404
@@ -345,7 +360,7 @@ export type deleteStopResponse404 = {
 export type deleteStopResponseSuccess = (deleteStopResponse204) & {
   headers: Headers;
 };
-export type deleteStopResponseError = (deleteStopResponse400 | deleteStopResponse404) & {
+export type deleteStopResponseError = (deleteStopResponse400 | deleteStopResponse401 | deleteStopResponse404) & {
   headers: Headers;
 };
 

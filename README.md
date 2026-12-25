@@ -50,6 +50,16 @@ Tour de Cloud has **no persistent storage**, so every deployment starts with an 
 Every step is idempotent: it is safe on a fresh database and on one that already holds data.
 **To change the schema**, edit `collections()` in `backend/src/db/schema.rs`. The change is applied on the next start.
 
+## API authorization
+
+Reading is public. `POST`, `PUT` and `DELETE` need the administrator API key from the assignment, otherwise they return 401:
+
+```
+Authorization: Bearer <admin API key>
+```
+
+Only the key's SHA-256 hash is in the repo (`backend/src/api/auth.rs`). In Swagger UI, enter the key under **Authorize**.
+
 ## API client
 
 The frontend's typed API client (`frontend/src/api/generated.ts`) is generated from the backend's OpenAPI spec. After changing an endpoint:

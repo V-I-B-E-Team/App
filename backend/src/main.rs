@@ -11,6 +11,8 @@ use utoipa_swagger_ui::SwaggerUi;
 mod api;
 mod db;
 
+use api::auth::AdminApiKeyScheme;
+
 const DEFAULT_PORT: u16 = 8000;
 
 #[derive(Serialize, ToSchema)]
@@ -73,6 +75,7 @@ pub struct AppState {
         api::stops::delete_stop,
     ),
     components(schemas(Health, Team)),
+    modifiers(&AdminApiKeyScheme),
     tags((name = "Stops", description = "Stop management"))
 )]
 struct ApiDoc;
