@@ -23,18 +23,24 @@ const busStops = [
 	},
 ];
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getStops, type Stop } from '@/api/generated';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import StopDialog from './StopDialog';
 
 export default function StopsPage() {
-	const [stops, setStops] = useState<(typeof busStops)[number][] | null>(busStops);
+	const [stops, setStops] = useState<Pick<Stop, 'id' | 'name' | 'image_url'>[] | null>(null);
 
-	const pathname = usePathname();
-	const router = useRouter();
+	useEffect(() => {
+		getStops()
+			.then((response) => setStops(response.data))
+			.catch((err) => {
+				console.error(err);
+				setStops(busStops);
+			});
+	}, []);
 
 	return (
 		<main className='flex flex-col items-center py-8'>
@@ -43,19 +49,10 @@ export default function StopsPage() {
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
 					{stops ? (
 						stops.length ? (
-							stops.map((stop, idx) => (
-								<>
-									<Dialog onOpenChange={(open) => !open && router.push('/stops')} open={pathname.endsWith(stop.id.toString())} key={'stop-dialog-' + idx}>
-										<DialogContent className='bg-light rounded'>
-											<DialogHeader>
-												<DialogTitle className='font-bold text-xl'>{stop.name}</DialogTitle>
-											</DialogHeader>
-											<div>
-												<Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />
-											</div>
-										</DialogContent>
-									</Dialog>
-									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`} key={stop.id}>
+							stops.map((stop) => (
+								<Fragment key={`stop-${stop.id}`}>
+									<StopDialog stop={stop} />
+									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
 										<article className='flex flex-col shadow aspect-4/3 text-light'>
 											<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
 												<h2 className='font-bold text-xl'>{stop.name}</h2>
@@ -65,11 +62,11 @@ export default function StopsPage() {
 												</svg>
 											</div>
 											<div className='relative shimmer grow'>
-												<Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />
+												{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}
 											</div>
 										</article>
 									</Link>
-								</>
+								</Fragment>
 							))
 						) : (
 							<p className='col-span-3'>Žádné zastávky k zobrazení</p>

@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
 	images: {
 		remotePatterns: [new URL('https://images.unsplash.com/**')],
 	},
+	watchOptions: {
+		pollIntervalMs: 1000,
+	},
 	rewrites: async () => {
 		return [
 			{
