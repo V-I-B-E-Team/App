@@ -11,15 +11,9 @@ export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
 
 	useEffect(() => {
-		async function syncStopsState() {
-			try {
-				const response = await getStops();
-				setStops(response.data);
-			} catch (err) {
-				console.error(err);
-			}
-		}
-		syncStopsState();
+		getStops()
+			.then((response) => setStops(response.data))
+			.catch((err) => console.error(err));
 	}, []);
 
 	return (
