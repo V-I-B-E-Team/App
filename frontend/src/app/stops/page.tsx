@@ -1,14 +1,13 @@
 'use client';
 
 import { getStops, type Stop } from '@/api/generated';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Field } from '@/components/ui/field';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import StopDialog, { stopPropertyComponents } from './StopDialog';
+import StopDialog from './StopDialog';
+import StopFilters from './StopFilters';
 import StopSearch from './StopSearch';
 import { useSearchQueryStore } from './stores';
 import { filterByQueryAndProperty } from './util';
@@ -17,6 +16,7 @@ export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
 	const [filteredStops, setFilteredStops] = useState<Stop[] | null>(null);
 	const [propertyFilters, setPropertyFilters] = useState<Record<string, boolean>>({});
+	const [showPropertyFilters, setShowPropertyFilters] = useState(false);
 
 	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
 
@@ -41,18 +41,20 @@ export default function StopsPage() {
 			<div className='w-7xl max-w-[95vw] layout-col-4'>
 				<div className='flex-wrap flex-space'>
 					<h1 className='font-bold text-3xl'>Zastávky</h1>
-					<StopSearch {...{ stops, setFilteredStops, propertyFilters }}></StopSearch>
-				</div>
-				{stops && Array.isArray(stops) && (
-					<div className='flex flex-wrap gap-x-8 gap-y-2'>
-						{Object.entries(stopPropertyComponents).map(([key, value]) => (
-							<Field key={key} className='gap-2 w-fit' orientation={'horizontal'}>
-								<Checkbox onCheckedChange={(checked) => setPropertyFilters((prev) => ({ ...prev, [key]: checked }))} className={'rounded-sm'} id={key}></Checkbox>
-								<Label htmlFor={key}>{value.label}</Label>
-							</Field>
-						))}
+					<div className='flex flex-wrap gap-2'>
+						<StopSearch {...{ stops, setFilteredStops, propertyFilters }}></StopSearch>
+						<Button variant={'outline'} className={'text-muted-foreground!'} onClick={() => setShowPropertyFilters((visible) => !visible)} aria-expanded={showPropertyFilters}>
+							<svg xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
+								<path d='M0 0h24v24H0z' fill='none' />
+								<path fill='currentColor' d='M15 19.88c.04.3-.06.62-.29.83a.996.996 0 0 1-1.41 0L9.29 16.7a.99.99 0 0 1-.29-.83v-5.12L4.21 4.62a1 1 0 0 1 .17-1.4c.19-.14.4-.22.62-.22h14c.22 0 .43.08.62.22a1 1 0 0 1 .17 1.4L15 10.75zM7.04 5L11 10.06v5.52l2 2v-7.53L16.96 5z' />
+							</svg>
+
+							<span>Další filtry</span>
+						</Button>
 					</div>
-				)}
+				</div>
+
+				{showPropertyFilters && <StopFilters {...{ stops, setPropertyFilters }} />}
 
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
 					{displayedStops ? (
