@@ -1,20 +1,33 @@
 'use client';
 
 import { getStops, type Stop } from '@/api/generated';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from 'cn';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Filters from './Filters';
-import StopDialog from './StopDialog';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import StopDialog, { stopPropertyComponents } from './StopDialog';
+import StopSearch from './StopSearch';
 
 export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
 	const [filteredStops, setFilteredStops] = useState<Stop[] | null>(null);
+	const [propertyFilters, setPropertyFilters] = useState<Record<string, boolean>>({});
 
 	const displayedStops = useMemo(() => filteredStops ?? stops, [filteredStops, stops]);
+
+	useEffect(() => {
+		if (!stops) return;
+		const filtered = stops.filter((stop) => {
+			return Object.entries(propertyFilters).every(([key, value]) => {
+				if (!value) return true;
+				return stop[key as keyof Stop] === true;
+			});
+		});
+		setFilteredStops(filtered);
+	}, [propertyFilters]);
 
 	useEffect(() => {
 		getStops()
@@ -26,10 +39,18 @@ export default function StopsPage() {
 
 	return (
 		<main className='flex flex-col items-center py-8'>
-			<div className='w-7xl max-w-[95vw]'>
-				<div className='flex-wrap flex-space mb-4'>
+			<div className='w-7xl max-w-[95vw] layout-col-4'>
+				<div className='flex-wrap flex-space'>
 					<h1 className='font-bold text-3xl'>Zastávky</h1>
-					<Filters {...{ stops, setFilteredStops }}></Filters>
+					<StopSearch {...{ stops, setFilteredStops }}></StopSearch>
+				</div>
+				<div className='flex flex-wrap gap-x-8 gap-y-2'>
+					{Object.entries(stopPropertyComponents).map(([key, value]) => (
+						<Field className='gap-2 w-fit' orientation={'horizontal'}>
+							<Checkbox onCheckedChange={(checked) => setPropertyFilters((prev) => ({ ...prev, [key]: checked }))} className={'rounded-sm'} id={key}></Checkbox>
+							<Label htmlFor={key}>{value.label}</Label>
+						</Field>
+					))}
 				</div>
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
 					{displayedStops ? (

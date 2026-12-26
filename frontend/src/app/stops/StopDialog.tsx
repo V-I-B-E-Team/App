@@ -13,7 +13,7 @@ type StopDialogProps = {
 
 const dialogAnimationStyle = 'data-closed:slide-out-to-right-5 data-open:fade-in data-closed:fade-out data-open:slide-in-from-right-5 data-closed:animate-out data-open:animate-in duration-100';
 
-const stopPropertyComponents = {
+export const stopPropertyComponents = {
 	has_shelter: { icon: HasShelterIcon, label: 'Má přístřešek' },
 	has_ticket_machine: { icon: HasTicketMachineIcon, label: 'Má automat' },
 	wheelchair_accessible: { icon: WheelchairAccessibleIcon, label: 'Bezbariérový přístup' },

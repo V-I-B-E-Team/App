@@ -4,3 +4,15 @@
 	align-items: center;
 	gap: 1rem;
 }
+
+@utility layout-col-* {
+	display: flex;
+	flex-direction: column;
+	row-gap: calc(--value(integer, --default(0)) * 0.25rem);
+}
+
+@utility layout-row-* {
+	display: flex;
+	align-items: center;
+	column-gap: calc(--value(integer, --default(0)) * 0.25rem);
+}
