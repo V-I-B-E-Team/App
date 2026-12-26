@@ -1,11 +1,12 @@
 'use client';
 
-import { getStops, type Stop } from '@/api/generated';
+import { getStops, getStopsResponseSuccess } from '@/api/generated';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import StopDialog from './StopDialog';
 import StopFilters from './StopFilters';
 import StopSearch from './StopSearch';
@@ -13,24 +14,19 @@ import { useSearchQueryStore } from './stores';
 import { filterByQueryAndProperty } from './util';
 
 export default function StopsPage() {
-	const [stops, setStops] = useState<Stop[] | null>(null);
 	const [propertyFilters, setPropertyFilters] = useState<Record<string, boolean>>({});
 	const [showPropertyFilters, setShowPropertyFilters] = useState(false);
 
 	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
 
+	const { data: stopQueryData } = useQuery<getStopsResponseSuccess>({ queryKey: ['stops'], queryFn: getStops });
+
+	const stops = useMemo(() => stopQueryData?.data, [stopQueryData]);
+
 	const displayedStops = useMemo(() => {
 		if (!stops || !Array.isArray(stops)) return stops;
 		return stops.filter(filterByQueryAndProperty(searchQuery, propertyFilters));
 	}, [propertyFilters, searchQuery, stops]);
-
-	useEffect(() => {
-		getStops()
-			.then((response) => {
-				setStops(response.data);
-			})
-			.catch((err) => console.error(err));
-	}, []);
 
 	return (
 		<main className='flex flex-col items-center py-8'>

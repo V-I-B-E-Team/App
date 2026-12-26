@@ -6,7 +6,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { stopPropertyComponents } from './StopDialog';
 
 type StopFiltersProps = {
-	stops: Stop[] | null;
+	stops?: Stop[] | null;
 	setPropertyFilters: Dispatch<SetStateAction<Record<string, boolean>>>;
 };
 

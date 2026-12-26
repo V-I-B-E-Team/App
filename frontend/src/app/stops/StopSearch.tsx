@@ -5,7 +5,7 @@ import { ChangeEvent, useCallback, useEffect, useRef } from 'react';
 import { useSearchQueryStore } from './stores';
 
 type FiltersProps = {
-	stops: Stop[] | null;
+	stops?: Stop[] | null;
 };
 
 export default function StopSearch({ stops }: FiltersProps) {
