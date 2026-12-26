@@ -1,29 +1,40 @@
 'use client';
 
 import { getStops, type Stop } from '@/api/generated';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from 'cn';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Filters from './Filters';
 import StopDialog from './StopDialog';
 
 export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
+	const [filteredStops, setFilteredStops] = useState<Stop[] | null>(null);
+
+	const displayedStops = useMemo(() => filteredStops ?? stops, [filteredStops, stops]);
 
 	useEffect(() => {
 		getStops()
-			.then((response) => setStops(response.data))
+			.then((response) => {
+				setStops(response.data);
+			})
 			.catch((err) => console.error(err));
 	}, []);
 
 	return (
 		<main className='flex flex-col items-center py-8'>
 			<div className='w-7xl max-w-[95vw]'>
-				<h1 className='mb-4 font-bold text-3xl'>Zastávky</h1>
+				<div className='flex-wrap flex-space mb-4'>
+					<h1 className='font-bold text-3xl'>Zastávky</h1>
+					<Filters {...{ stops, setFilteredStops }}></Filters>
+				</div>
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
-					{stops ? (
-						stops.length ? (
-							stops.map((stop) => (
+					{displayedStops ? (
+						displayedStops.length ? (
+							displayedStops.map((stop) => (
 								<Fragment key={`stop-${stop.id}`}>
 									<StopDialog stop={stop} />
 									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
