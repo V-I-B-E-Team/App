@@ -9,23 +9,27 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import StopDialog, { stopPropertyComponents } from './StopDialog';
-import StopSearch from './StopSearch';
+import StopSearch, { filterByQuery, filterByQueryAndProperty, useSearchQueryStore } from './StopSearch';
+
+export const filterByProperty = (propertyFilters: Record<string, boolean>) => (stop: Stop) => {
+	return Object.entries(propertyFilters).every(([key, value]) => {
+		if (!value) return true;
+		return stop[key as keyof Stop] === true;
+	});
+};
 
 export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
 	const [filteredStops, setFilteredStops] = useState<Stop[] | null>(null);
 	const [propertyFilters, setPropertyFilters] = useState<Record<string, boolean>>({});
 
+	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
+
 	const displayedStops = useMemo(() => filteredStops ?? stops, [filteredStops, stops]);
 
 	useEffect(() => {
-		if (!stops) return;
-		const filtered = stops.filter((stop) => {
-			return Object.entries(propertyFilters).every(([key, value]) => {
-				if (!value) return true;
-				return stop[key as keyof Stop] === true;
-			});
-		});
+		if (!stops || !Array.isArray(stops)) return;
+		const filtered = stops.filter(filterByQueryAndProperty(searchQuery, propertyFilters));
 		setFilteredStops(filtered);
 	}, [propertyFilters]);
 
@@ -42,16 +46,19 @@ export default function StopsPage() {
 			<div className='w-7xl max-w-[95vw] layout-col-4'>
 				<div className='flex-wrap flex-space'>
 					<h1 className='font-bold text-3xl'>Zastávky</h1>
-					<StopSearch {...{ stops, setFilteredStops }}></StopSearch>
+					<StopSearch {...{ stops, setFilteredStops, propertyFilters }}></StopSearch>
 				</div>
-				<div className='flex flex-wrap gap-x-8 gap-y-2'>
-					{Object.entries(stopPropertyComponents).map(([key, value]) => (
-						<Field className='gap-2 w-fit' orientation={'horizontal'}>
-							<Checkbox onCheckedChange={(checked) => setPropertyFilters((prev) => ({ ...prev, [key]: checked }))} className={'rounded-sm'} id={key}></Checkbox>
-							<Label htmlFor={key}>{value.label}</Label>
-						</Field>
-					))}
-				</div>
+				{stops && Array.isArray(stops) && (
+					<div className='flex flex-wrap gap-x-8 gap-y-2'>
+						{Object.entries(stopPropertyComponents).map(([key, value]) => (
+							<Field key={key} className='gap-2 w-fit' orientation={'horizontal'}>
+								<Checkbox onCheckedChange={(checked) => setPropertyFilters((prev) => ({ ...prev, [key]: checked }))} className={'rounded-sm'} id={key}></Checkbox>
+								<Label htmlFor={key}>{value.label}</Label>
+							</Field>
+						))}
+					</div>
+				)}
+
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
 					{displayedStops ? (
 						displayedStops.length ? (
