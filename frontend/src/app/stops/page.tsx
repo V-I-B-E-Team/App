@@ -14,19 +14,15 @@ import { filterByQueryAndProperty } from './util';
 
 export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
-	const [filteredStops, setFilteredStops] = useState<Stop[] | null>(null);
 	const [propertyFilters, setPropertyFilters] = useState<Record<string, boolean>>({});
 	const [showPropertyFilters, setShowPropertyFilters] = useState(false);
 
 	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
 
-	const displayedStops = useMemo(() => filteredStops ?? stops, [filteredStops, stops]);
-
-	useEffect(() => {
-		if (!stops || !Array.isArray(stops)) return;
-		const filtered = stops.filter(filterByQueryAndProperty(searchQuery, propertyFilters));
-		setFilteredStops(filtered);
-	}, [propertyFilters]);
+	const displayedStops = useMemo(() => {
+		if (!stops || !Array.isArray(stops)) return stops;
+		return stops.filter(filterByQueryAndProperty(searchQuery, propertyFilters));
+	}, [propertyFilters, searchQuery, stops]);
 
 	useEffect(() => {
 		getStops()
@@ -42,7 +38,7 @@ export default function StopsPage() {
 				<div className='flex-wrap flex-space'>
 					<h1 className='font-bold text-3xl'>Zastávky</h1>
 					<div className='flex flex-wrap gap-2'>
-						<StopSearch {...{ stops, setFilteredStops, propertyFilters }}></StopSearch>
+						<StopSearch {...{ stops, setFilteredStops: () => {}, propertyFilters }}></StopSearch>
 						<Button variant={'outline'} className={'text-muted-foreground!'} onClick={() => setShowPropertyFilters((visible) => !visible)} aria-expanded={showPropertyFilters}>
 							<svg xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
 								<path d='M0 0h24v24H0z' fill='none' />

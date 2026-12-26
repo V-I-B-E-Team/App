@@ -1,7 +1,7 @@
 import { Stop } from '@/api/generated';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
-import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { useSearchQueryStore } from './stores';
 import { filterByQueryAndProperty } from './util';
 
@@ -25,24 +25,27 @@ export default function StopSearch({ stops, propertyFilters, setFilteredStops }:
 		[],
 	);
 
-	const filterStops = (filterQuery?: string | null) => {
-		const trimmedQuery = filterQuery ?? '';
+	const filterStops = useCallback(
+		(filterQuery?: string | null) => {
+			const trimmedQuery = filterQuery ?? '';
 
-		if (filterTimeoutRef.current) clearTimeout(filterTimeoutRef.current);
+			if (filterTimeoutRef.current) clearTimeout(filterTimeoutRef.current);
 
-		if (!trimmedQuery) {
-			setFilteredStops(null);
-			return;
-		}
+			if (!trimmedQuery) {
+				setFilteredStops(null);
+				return;
+			}
 
-		filterTimeoutRef.current = setTimeout(() => {
-			setFilteredStops((stops ?? []).filter(filterByQueryAndProperty(trimmedQuery, propertyFilters)));
-		}, 300);
-	};
+			filterTimeoutRef.current = setTimeout(() => {
+				setFilteredStops((stops ?? []).filter(filterByQueryAndProperty(trimmedQuery, propertyFilters)));
+			}, 300);
+		},
+		[setFilteredStops, propertyFilters, stops],
+	);
 
 	useEffect(() => {
 		filterStops(searchQuery);
-	}, [searchQuery]);
+	}, [searchQuery, filterStops]);
 
 	if (stops && Array.isArray(stops))
 		return (

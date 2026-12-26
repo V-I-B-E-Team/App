@@ -2,7 +2,7 @@ import { Stop } from '@/api/generated';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldTitle } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { stopPropertyComponents } from './StopDialog';
 
 type StopFiltersProps = {
