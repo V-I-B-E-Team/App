@@ -2,27 +2,14 @@ import { Stop } from '@/api/generated';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { create } from 'zustand';
-import { filterByProperty } from './page';
+import { useSearchQueryStore } from './stores';
+import { filterByQueryAndProperty } from './util';
 
 type FiltersProps = {
 	stops: Stop[] | null;
 	propertyFilters: Record<string, boolean>;
 	setFilteredStops: Dispatch<SetStateAction<Stop[] | null>>;
 };
-
-type SearchQueryState = {
-	searchQuery: string;
-	setSearchQuery: (searchQuery: string) => void;
-};
-
-export const useSearchQueryStore = create<SearchQueryState>((set) => ({
-	searchQuery: '',
-	setSearchQuery: (searchQuery) => set({ searchQuery }),
-}));
-
-export const filterByQuery = (query: string) => (stop: Stop) => stop.name.toLocaleLowerCase().startsWith(query);
-export const filterByQueryAndProperty = (query: string, propertyFilters: Record<string, boolean>) => (stop: Stop) => filterByQuery(query)(stop) && filterByProperty(propertyFilters)(stop);
 
 export default function StopSearch({ stops, propertyFilters, setFilteredStops }: FiltersProps) {
 	const searchInputRef = useRef<HTMLInputElement>(null);

@@ -9,14 +9,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import StopDialog, { stopPropertyComponents } from './StopDialog';
-import StopSearch, { filterByQuery, filterByQueryAndProperty, useSearchQueryStore } from './StopSearch';
-
-export const filterByProperty = (propertyFilters: Record<string, boolean>) => (stop: Stop) => {
-	return Object.entries(propertyFilters).every(([key, value]) => {
-		if (!value) return true;
-		return stop[key as keyof Stop] === true;
-	});
-};
+import StopSearch from './StopSearch';
+import { useSearchQueryStore } from './stores';
+import { filterByQueryAndProperty } from './util';
 
 export default function StopsPage() {
 	const [stops, setStops] = useState<Stop[] | null>(null);
