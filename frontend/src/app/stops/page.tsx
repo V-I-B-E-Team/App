@@ -1,6 +1,6 @@
 'use client';
 
-import { getStops, getStopsResponseSuccess } from '@/api/generated';
+import { getStops, getStopsResponseSuccess, Stop } from '@/api/generated';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
@@ -13,18 +13,49 @@ import StopSearch from './StopSearch';
 import { useSearchQueryStore } from './stores';
 import { filterByQueryAndProperty } from './util';
 
+const SKELETON_COUNT = 6;
+
+function StopCardSkeleton() {
+	return (
+		<article className='flex flex-col shadow w-full aspect-4/3 text-light'>
+			<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
+				<Skeleton className='rounded-full w-36 h-7'></Skeleton>
+				<Skeleton className='rounded-full w-6 h-6'></Skeleton>
+			</div>
+			<Skeleton className='rounded-none animate-none shimmer grow'></Skeleton>
+		</article>
+	);
+}
+
+function StopCard({ stop }: { stop: Stop }) {
+	return (
+		<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
+			<article className='flex flex-col shadow aspect-4/3 text-light'>
+				<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
+					<h2 className='font-bold text-xl'>{stop.name}</h2>
+					<svg className='text-2xl' xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
+						<path d='M0 0h24v24H0z' fill='none' />
+						<path fill='currentColor' d='M16 12a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2' />
+					</svg>
+				</div>
+				<div className='relative shimmer grow'>{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}</div>
+			</article>
+		</Link>
+	);
+}
+
 export default function StopsPage() {
 	const [propertyFilters, setPropertyFilters] = useState<Record<string, boolean>>({});
 	const [showPropertyFilters, setShowPropertyFilters] = useState(false);
 
 	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
 
-	const { data: stopQueryData } = useQuery<getStopsResponseSuccess>({ queryKey: ['stops'], queryFn: getStops });
+	const { data: stopQueryData, isPending } = useQuery<getStopsResponseSuccess>({ queryKey: ['stops'], queryFn: getStops });
 
 	const stops = useMemo(() => stopQueryData?.data, [stopQueryData]);
 
-	const displayedStops = useMemo(() => {
-		if (!stops || !Array.isArray(stops)) return stops;
+	const filteredStops = useMemo(() => {
+		if (!stops || !Array.isArray(stops)) return null;
 		return stops.filter(filterByQueryAndProperty(searchQuery, propertyFilters));
 	}, [propertyFilters, searchQuery, stops]);
 
@@ -49,40 +80,19 @@ export default function StopsPage() {
 				{showPropertyFilters && <StopFilters {...{ stops, setPropertyFilters }} />}
 
 				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
-					{displayedStops ? (
-						displayedStops.length ? (
-							displayedStops.map((stop) => (
-								<Fragment key={`stop-${stop.id}`}>
-									<StopDialog stop={stop} />
-									<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
-										<article className='flex flex-col shadow aspect-4/3 text-light'>
-											<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
-												<h2 className='font-bold text-xl'>{stop.name}</h2>
-												<svg className='text-2xl' xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
-													<path d='M0 0h24v24H0z' fill='none' />
-													<path fill='currentColor' d='M16 12a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2' />
-												</svg>
-											</div>
-											<div className='relative shimmer grow'>{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}</div>
-										</article>
-									</Link>
-								</Fragment>
-							))
-						) : stops ? (
-							<p className='col-span-3'>Vyhledávání a filtry neodpovídají žádné zastávce</p>
-						) : (
-							<p className='col-span-3'>Žádné zastávky k zobrazení</p>
-						)
-					) : (
-						Array.from({ length: 6 }, (_, idx) => idx + 1).map((idx) => (
-							<article key={idx} className='flex flex-col shadow w-full aspect-4/3 text-light'>
-								<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
-									<Skeleton className='rounded-full w-36 h-7'></Skeleton>
-									<Skeleton className='rounded-full w-6 h-6'></Skeleton>
-								</div>
-								<Skeleton className='rounded-none animate-none shimmer grow'></Skeleton>
-							</article>
+					{isPending ? (
+						Array.from({ length: SKELETON_COUNT }, (_, idx) => idx + 1).map((idx) => <StopCardSkeleton key={idx} />)
+					) : filteredStops?.length ? (
+						filteredStops.map((stop) => (
+							<Fragment key={`stop-${stop.id}`}>
+								<StopDialog stop={stop} />
+								<StopCard stop={stop} />
+							</Fragment>
 						))
+					) : stops?.length ? (
+						<p className='col-span-3'>Vyhledávání a filtry neodpovídají žádné zastávce</p>
+					) : (
+						<p className='col-span-3'>Žádné zastávky k zobrazení</p>
 					)}
 				</div>
 			</div>
