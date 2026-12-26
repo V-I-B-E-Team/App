@@ -76,6 +76,8 @@ export default function StopsPage() {
 									</Link>
 								</Fragment>
 							))
+						) : stops ? (
+							<p className='col-span-3'>Vyhledávání a filtry neodpovídají žádné zastávce</p>
 						) : (
 							<p className='col-span-3'>Žádné zastávky k zobrazení</p>
 						)
