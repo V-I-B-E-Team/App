@@ -38,7 +38,7 @@ export default function StopsPage() {
 				<div className='flex-wrap flex-space'>
 					<h1 className='font-bold text-3xl'>Zastávky</h1>
 					<div className='flex flex-wrap gap-2'>
-						<StopSearch {...{ stops, setFilteredStops: () => {}, propertyFilters }}></StopSearch>
+						<StopSearch {...{ stops }}></StopSearch>
 						<Button variant={'outline'} className={'text-muted-foreground!'} onClick={() => setShowPropertyFilters((visible) => !visible)} aria-expanded={showPropertyFilters}>
 							<svg xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
 								<path d='M0 0h24v24H0z' fill='none' />

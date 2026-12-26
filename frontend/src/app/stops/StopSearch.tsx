@@ -1,17 +1,14 @@
 import { Stop } from '@/api/generated';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
-import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { ChangeEvent, useCallback, useEffect, useRef } from 'react';
 import { useSearchQueryStore } from './stores';
-import { filterByQueryAndProperty } from './util';
 
 type FiltersProps = {
 	stops: Stop[] | null;
-	propertyFilters: Record<string, boolean>;
-	setFilteredStops: Dispatch<SetStateAction<Stop[] | null>>;
 };
 
-export default function StopSearch({ stops, propertyFilters, setFilteredStops }: FiltersProps) {
+export default function StopSearch({ stops }: FiltersProps) {
 	const searchInputRef = useRef<HTMLInputElement>(null);
 	const filterTimeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
 
@@ -25,32 +22,23 @@ export default function StopSearch({ stops, propertyFilters, setFilteredStops }:
 		[],
 	);
 
-	const filterStops = useCallback(
-		(filterQuery?: string | null) => {
-			const trimmedQuery = filterQuery ?? '';
+	const handleStopFilterChange = useCallback(
+		(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
+			const inputValue = e.target.value.trim().toLocaleLowerCase();
+			const execute = () => setSearchQuery(inputValue);
+
+			if (!inputValue) return execute();
 
 			if (filterTimeoutRef.current) clearTimeout(filterTimeoutRef.current);
-
-			if (!trimmedQuery) {
-				setFilteredStops(null);
-				return;
-			}
-
-			filterTimeoutRef.current = setTimeout(() => {
-				setFilteredStops((stops ?? []).filter(filterByQueryAndProperty(trimmedQuery, propertyFilters)));
-			}, 300);
+			filterTimeoutRef.current = setTimeout(execute, 300);
 		},
-		[setFilteredStops, propertyFilters, stops],
+		[setSearchQuery],
 	);
-
-	useEffect(() => {
-		filterStops(searchQuery);
-	}, [searchQuery, filterStops]);
 
 	if (stops && Array.isArray(stops))
 		return (
 			<InputGroup className='w-64'>
-				<InputGroupInput ref={searchInputRef} value={searchQuery} onFocus={() => searchInputRef.current?.value && searchInputRef.current.select()} placeholder='Hledej zastávku' onChange={(event) => setSearchQuery(event.target.value.trim().toLocaleLowerCase())} />
+				<InputGroupInput ref={searchInputRef} onFocus={() => searchInputRef.current?.value && searchInputRef.current.select()} placeholder='Hledej zastávku' onChange={handleStopFilterChange} />
 				<InputGroupAddon align='inline-start'>
 					<svg xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
 						<path d='M0 0h24v24H0z' fill='none' />
