@@ -1,5 +1,6 @@
 import { Stop } from '@/api/generated';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { Search, X } from 'lucide-react';
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -11,54 +12,50 @@ type FiltersProps = {
 
 export default function StopSearch({ stops }: FiltersProps) {
 	const searchInputRef = useRef<HTMLInputElement>(null);
-	const filterTimeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
-
-	const [isSearchQueryEmpty, setIsSearchQueryEmpty] = useState(true);
-
+	const [searchQueryInput, setSearchQueryInput] = useState('');
 	const setSearchQuery = useSearchQueryStore((state) => state.setSearchQuery);
 
-	useEffect(
-		() => () => {
-			if (filterTimeoutRef.current) clearTimeout(filterTimeoutRef.current);
-		},
-		[],
-	);
+	const [debouncedSetSearchQuery, clearSearchQueryDebounceTimeout] = useDebounce((normalizedQuery: string) => {
+		setSearchQuery(normalizedQuery);
+	}, 300);
 
-	const handleStopFilterChange = useCallback(
-		(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
-			const inputValue = e.target.value.trim().toLocaleLowerCase();
-			setIsSearchQueryEmpty(!inputValue);
-			const execute = () => setSearchQuery(inputValue);
+	const handleStopSearchChange = useCallback(
+		(event: ChangeEvent<HTMLInputElement>) => {
+			const inputValue = event.target.value;
+			setSearchQueryInput(inputValue);
 
-			if (!inputValue) return execute();
+			const normalizedQuery = inputValue.trim().toLocaleLowerCase();
 
-			if (filterTimeoutRef.current) clearTimeout(filterTimeoutRef.current);
-			filterTimeoutRef.current = setTimeout(execute, 300);
+			if (!normalizedQuery) {
+				setSearchQuery('');
+				return;
+			}
+
+			debouncedSetSearchQuery(normalizedQuery);
 		},
 		[setSearchQuery],
 	);
 
 	const handleDeleteSearchQuery = useCallback(() => {
-		if (searchInputRef.current) {
-			searchInputRef.current.focus();
-			searchInputRef.current.value = '';
-			setIsSearchQueryEmpty(true);
-			setSearchQuery('');
-		}
-	}, [setSearchQuery, setIsSearchQueryEmpty]);
+		clearSearchQueryDebounceTimeout();
+		setSearchQueryInput('');
+		setSearchQuery('');
+		searchInputRef.current?.focus();
+	}, [setSearchQuery]);
 
-	if (stops && Array.isArray(stops))
-		return (
-			<InputGroup className='w-64'>
-				<InputGroupInput ref={searchInputRef} onFocus={() => searchInputRef.current?.value && searchInputRef.current.select()} placeholder='Hledej zastávku' onChange={handleStopFilterChange} />
-				<InputGroupAddon align='inline-start'>
-					<Search size={16} />
-				</InputGroupAddon>
-				<InputGroupAddon className={cn(isSearchQueryEmpty && 'hidden')} align='inline-end'>
-					<button type='button' className={cn('p-1 cursor-pointer')} onClick={handleDeleteSearchQuery}>
-						<X size={16} />
-					</button>
-				</InputGroupAddon>
-			</InputGroup>
-		);
+	if (!stops) return null;
+
+	return (
+		<InputGroup className='w-64'>
+			<InputGroupInput ref={searchInputRef} value={searchQueryInput} onFocus={(event) => event.currentTarget.select()} placeholder='Hledej zastávku' onChange={handleStopSearchChange} />
+			<InputGroupAddon align='inline-start'>
+				<Search size={16} />
+			</InputGroupAddon>
+			<InputGroupAddon className={cn(!searchQueryInput && 'hidden')} align='inline-end'>
+				<button type='button' aria-label='Vymazat hledání' className='p-1 cursor-pointer' onClick={handleDeleteSearchQuery}>
+					<X size={16} />
+				</button>
+			</InputGroupAddon>
+		</InputGroup>
+	);
 }
