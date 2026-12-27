@@ -1,7 +1,7 @@
 import { Stop } from '@/api/generated';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
-import { ChangeEvent, useCallback, useEffect, useRef } from 'react';
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchQueryStore } from './stores';
 
 type FiltersProps = {
@@ -11,6 +11,8 @@ type FiltersProps = {
 export default function StopSearch({ stops }: FiltersProps) {
 	const searchInputRef = useRef<HTMLInputElement>(null);
 	const filterTimeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+	const [isSearchQueryEmpty, setIsSeachQueryEmpty] = useState(true);
 
 	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
 	const setSearchQuery = useSearchQueryStore((state) => state.setSearchQuery);
@@ -25,6 +27,7 @@ export default function StopSearch({ stops }: FiltersProps) {
 	const handleStopFilterChange = useCallback(
 		(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
 			const inputValue = e.target.value.trim().toLocaleLowerCase();
+			setIsSeachQueryEmpty(!inputValue);
 			const execute = () => setSearchQuery(inputValue);
 
 			if (!inputValue) return execute();
@@ -45,7 +48,7 @@ export default function StopSearch({ stops }: FiltersProps) {
 						<path fill='currentColor' d='M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5l-1.5 1.5l-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16A6.5 6.5 0 0 1 3 9.5A6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14S14 12 14 9.5S12 5 9.5 5' />
 					</svg>
 				</InputGroupAddon>
-				<InputGroupAddon className={cn(!searchQuery && 'hidden')} align='inline-end'>
+				<InputGroupAddon className={cn(isSearchQueryEmpty && 'hidden')} align='inline-end'>
 					<button
 						type='button'
 						className={cn('p-1 cursor-pointer')}
