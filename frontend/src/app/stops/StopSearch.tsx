@@ -13,9 +13,8 @@ export default function StopSearch({ stops }: FiltersProps) {
 	const searchInputRef = useRef<HTMLInputElement>(null);
 	const filterTimeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-	const [isSearchQueryEmpty, setIsSeachQueryEmpty] = useState(true);
+	const [isSearchQueryEmpty, setIsSearchQueryEmpty] = useState(true);
 
-	const searchQuery = useSearchQueryStore((state) => state.searchQuery);
 	const setSearchQuery = useSearchQueryStore((state) => state.setSearchQuery);
 
 	useEffect(
@@ -28,7 +27,7 @@ export default function StopSearch({ stops }: FiltersProps) {
 	const handleStopFilterChange = useCallback(
 		(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
 			const inputValue = e.target.value.trim().toLocaleLowerCase();
-			setIsSeachQueryEmpty(!inputValue);
+			setIsSearchQueryEmpty(!inputValue);
 			const execute = () => setSearchQuery(inputValue);
 
 			if (!inputValue) return execute();
@@ -38,6 +37,15 @@ export default function StopSearch({ stops }: FiltersProps) {
 		},
 		[setSearchQuery],
 	);
+
+	const handleDeleteSearchQuery = useCallback(() => {
+		if (searchInputRef.current) {
+			searchInputRef.current.focus();
+			searchInputRef.current.value = '';
+			setIsSearchQueryEmpty(true);
+			setSearchQuery('');
+		}
+	}, [setSearchQuery, setIsSearchQueryEmpty]);
 
 	if (stops && Array.isArray(stops))
 		return (
@@ -50,17 +58,7 @@ export default function StopSearch({ stops }: FiltersProps) {
 					</svg>
 				</InputGroupAddon>
 				<InputGroupAddon className={cn(isSearchQueryEmpty && 'hidden')} align='inline-end'>
-					<button
-						type='button'
-						className={cn('p-1 cursor-pointer')}
-						onClick={() => {
-							if (searchInputRef.current) {
-								searchInputRef.current.focus();
-								searchInputRef.current.value = '';
-								setSearchQuery('');
-							}
-						}}
-					>
+					<button type='button' className={cn('p-1 cursor-pointer')} onClick={handleDeleteSearchQuery}>
 						<X size={16} />
 					</button>
 				</InputGroupAddon>
