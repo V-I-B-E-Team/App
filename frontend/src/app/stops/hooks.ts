@@ -1,11 +1,10 @@
 import { Stop } from '@/api/generated';
-import { usePathname, useRouter } from 'next/navigation';
+import { updateURLState } from '@/util/updateURLState';
+import { usePathname } from 'next/navigation';
 
 export const useSwitchStop = (stops: Stop[] | null) => {
 	const pathname = usePathname();
 	const currentStopId = pathname.split('/')[pathname.split('/').indexOf('stops') + 1];
-
-	const router = useRouter();
 
 	return (direction: 'left' | 'right') => {
 		if (!stops) return;
@@ -25,6 +24,6 @@ export const useSwitchStop = (stops: Stop[] | null) => {
 		}
 
 		const newId = idArray[newIndex % idArray.length];
-		router.push(`/stops/${newId}`);
+		updateURLState(`/stops/${newId}`);
 	};
 };

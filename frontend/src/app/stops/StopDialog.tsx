@@ -2,6 +2,7 @@ import type { Stop } from '@/api/generated';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { updateURLState } from '@/util/updateURLState';
 import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, HouseIcon, PersonWheelchairIcon, TicketIcon } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -26,7 +27,7 @@ export default function StopDialog({ stop, switchStop }: StopDialogProps) {
 
 	function handleOpenChange(open: boolean) {
 		if (!open) {
-			window.history.pushState(null, '', '/stops');
+			updateURLState('/stops');
 			toggleStopDetailsVisibility(false);
 		}
 	}

@@ -3,6 +3,7 @@
 import { getStops, getStopsResponseSuccess, Stop } from '@/api/generated';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { updateURLState } from '@/util/updateURLState';
 import { useQuery } from '@tanstack/react-query';
 import { EllipsisIcon, FunnelIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -31,7 +32,14 @@ function StopCardSkeleton() {
 
 function StopCard({ stop }: { stop: Stop }) {
 	return (
-		<Link className='hover:scale-[1.03] transition-transform' href={`/stops/${stop.id}`}>
+		<Link
+			className='hover:scale-[1.03] transition-transform'
+			onNavigate={(e) => {
+				e.preventDefault();
+				updateURLState(`/stops/${stop.id}`);
+			}}
+			href={`/stops/${stop.id}`}
+		>
 			<article className='flex flex-col shadow aspect-4/3 text-light'>
 				<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
 					<h2 className='font-bold text-xl'>{stop.name}</h2>
