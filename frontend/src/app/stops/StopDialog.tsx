@@ -2,10 +2,10 @@ import type { Stop } from '@/api/generated';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { ChevronDownIcon, HouseIcon, PersonWheelchairIcon, TicketIcon } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { HasShelterIcon, HasTicketMachineIcon, WheelchairAccessibleIcon } from './icons';
 
 type StopDialogProps = {
 	stop: Stop;
@@ -14,9 +14,9 @@ type StopDialogProps = {
 const dialogAnimationStyle = 'data-closed:slide-out-to-right-5 data-open:fade-in data-closed:fade-out data-open:slide-in-from-right-5 data-closed:animate-out data-open:animate-in duration-100';
 
 export const stopPropertyComponents = {
-	has_shelter: { icon: HasShelterIcon, label: 'Má přístřešek' },
-	has_ticket_machine: { icon: HasTicketMachineIcon, label: 'Má automat' },
-	wheelchair_accessible: { icon: WheelchairAccessibleIcon, label: 'Bezbariérový přístup' },
+	has_shelter: { icon: HouseIcon, label: 'Má přístřešek' },
+	has_ticket_machine: { icon: TicketIcon, label: 'Má automat' },
+	wheelchair_accessible: { icon: PersonWheelchairIcon, label: 'Bezbariérový přístup' },
 };
 
 export default function StopDialog({ stop }: StopDialogProps) {
@@ -39,10 +39,7 @@ export default function StopDialog({ stop }: StopDialogProps) {
 				</DialogHeader>
 				<div className={cn('flex gap-2', areStopDetailsShown ? 'flex-col' : 'flex-row')}>
 					<Button variant='ghost' size='icon' onClick={() => toggleStopDetailsVisibility((current) => !current)}>
-						<svg className={cn('size-5', areStopDetailsShown ? 'rotate-180' : 'rotate-90')} xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
-							<path d='M0 0h24v24H0z' fill='none' />
-							<path fill='currentColor' d='M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6l-6 6z' />
-						</svg>
+						<ChevronDownIcon className={cn(areStopDetailsShown && 'rotate-180')} />
 					</Button>
 					{Object.keys(stopPropertyComponents)
 						.sort((a, b) => Number(stop[b as keyof typeof stop]) - Number(stop[a as keyof typeof stop]))

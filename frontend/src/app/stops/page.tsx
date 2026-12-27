@@ -4,6 +4,7 @@ import { getStops, getStopsResponseSuccess, Stop } from '@/api/generated';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
+import { EllipsisIcon, FunnelIcon } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useMemo, useState } from 'react';
@@ -33,10 +34,7 @@ function StopCard({ stop }: { stop: Stop }) {
 			<article className='flex flex-col shadow aspect-4/3 text-light'>
 				<div className='flex justify-between items-center gap-x-8 bg-primary-dark px-6 py-4'>
 					<h2 className='font-bold text-xl'>{stop.name}</h2>
-					<svg className='text-2xl' xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
-						<path d='M0 0h24v24H0z' fill='none' />
-						<path fill='currentColor' d='M16 12a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2' />
-					</svg>
+					<EllipsisIcon />
 				</div>
 				<div className='relative shimmer grow'>{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}</div>
 			</article>
@@ -67,10 +65,7 @@ export default function StopsPage() {
 					<div className='flex flex-wrap gap-2'>
 						<StopSearch {...{ stops }}></StopSearch>
 						<Button variant={'outline'} onClick={() => setShowPropertyFilters((visible) => !visible)} aria-expanded={showPropertyFilters}>
-							<svg xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'>
-								<path d='M0 0h24v24H0z' fill='none' />
-								<path fill='currentColor' d='M15 19.88c.04.3-.06.62-.29.83a.996.996 0 0 1-1.41 0L9.29 16.7a.99.99 0 0 1-.29-.83v-5.12L4.21 4.62a1 1 0 0 1 .17-1.4c.19-.14.4-.22.62-.22h14c.22 0 .43.08.62.22a1 1 0 0 1 .17 1.4L15 10.75zM7.04 5L11 10.06v5.52l2 2v-7.53L16.96 5z' />
-							</svg>
+							<FunnelIcon />
 
 							<span>Další filtry</span>
 						</Button>
