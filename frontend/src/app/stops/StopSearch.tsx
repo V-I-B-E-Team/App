@@ -3,7 +3,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { Search, X } from 'lucide-react';
-import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, useCallback, useRef, useState } from 'react';
 import { useSearchQueryStore } from './stores';
 
 type FiltersProps = {
@@ -33,7 +33,7 @@ export default function StopSearch({ stops }: FiltersProps) {
 
 			debouncedSetSearchQuery(normalizedQuery);
 		},
-		[setSearchQuery],
+		[setSearchQuery, debouncedSetSearchQuery],
 	);
 
 	const handleDeleteSearchQuery = useCallback(() => {
@@ -41,7 +41,7 @@ export default function StopSearch({ stops }: FiltersProps) {
 		setSearchQueryInput('');
 		setSearchQuery('');
 		searchInputRef.current?.focus();
-	}, [setSearchQuery]);
+	}, [setSearchQuery, clearSearchQueryDebounceTimeout]);
 
 	if (!stops) return null;
 

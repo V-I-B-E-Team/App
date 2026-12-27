@@ -24,7 +24,7 @@ export const useSwitchStop = (stops: Stop[] | null) => {
 				break;
 		}
 
-		let newId = idArray[newIndex % idArray.length];
+		const newId = idArray[newIndex % idArray.length];
 		router.push(`/stops/${newId}`);
 	};
 };
