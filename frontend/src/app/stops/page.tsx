@@ -37,7 +37,7 @@ function StopCard({ stop }: { stop: Stop }) {
 					<h2 className='font-bold text-xl'>{stop.name}</h2>
 					<EllipsisIcon />
 				</div>
-				<div className='relative shimmer grow'>{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 768px) 90vw, 30vw'} fill alt={stop.name} />}</div>
+				<div className='relative shimmer grow'>{stop.image_url && <Image loading={'eager'} src={stop.image_url} sizes={'(max-width: 640px) 90vw, (max-width: 1024px) 50vw, 30vw'} fill alt={stop.name} />}</div>
 			</article>
 		</Link>
 	);
@@ -67,17 +67,18 @@ export default function StopsPage() {
 					<h1 className='font-bold text-3xl'>Zastávky</h1>
 					<div className='flex flex-wrap gap-2'>
 						<StopSearch {...{ stops }}></StopSearch>
-						<Button variant={'outline'} onClick={() => setShowPropertyFilters((visible) => !visible)} aria-expanded={showPropertyFilters}>
-							<FunnelIcon />
-
-							<span>Další filtry</span>
-						</Button>
+						{stops && (
+							<Button variant={'outline'} onClick={() => setShowPropertyFilters((visible) => !visible)} aria-expanded={showPropertyFilters}>
+								<FunnelIcon />
+								<span>Další filtry</span>
+							</Button>
+						)}
 					</div>
 				</div>
 
 				{showPropertyFilters && <StopFilters {...{ stops, setPropertyFilters }} />}
 
-				<div className='gap-4 grid sm:grid-cols-2 xl:grid-cols-3'>
+				<div className='gap-4 grid sm:grid-cols-2 lg:grid-cols-3'>
 					{isPending ? (
 						Array.from({ length: SKELETON_COUNT }, (_, idx) => idx + 1).map((idx) => <StopCardSkeleton key={idx} />)
 					) : filteredStops?.length ? (

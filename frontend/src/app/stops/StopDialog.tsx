@@ -39,7 +39,7 @@ export default function StopDialog({ stop, switchStop }: StopDialogProps) {
 					<DialogTitle className='font-bold text-xl'>{stop.name}</DialogTitle>
 				</DialogHeader>
 				<div className={cn('flex gap-2', areStopDetailsShown ? 'flex-col' : 'flex-row')}>
-					<Button variant='ghost' size='icon' onClick={() => toggleStopDetailsVisibility((current) => !current)}>
+					<Button variant='outline' size='icon' onClick={() => toggleStopDetailsVisibility((current) => !current)}>
 						<ChevronDownIcon className={cn(areStopDetailsShown && 'rotate-180')} />
 					</Button>
 					{Object.keys(stopPropertyComponents)
@@ -70,7 +70,7 @@ export default function StopDialog({ stop, switchStop }: StopDialogProps) {
 						})}
 				</div>
 
-				<div>{stop.image_url && <Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />}</div>
+				{stop.image_url && <Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />}
 				<div className='flex gap-1'>
 					<Button variant='outline' size='icon' onClick={() => switchStop('left')}>
 						<ArrowLeftIcon />
