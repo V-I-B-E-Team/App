@@ -2,13 +2,14 @@ import type { Stop } from '@/api/generated';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, HouseIcon, PersonWheelchairIcon, TicketIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, HouseIcon, PersonWheelchairIcon, TicketIcon } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 type StopDialogProps = {
 	stop: Stop;
+	switchStop: (direction: 'left' | 'right') => void;
 };
 
 const dialogAnimationStyle = 'data-closed:slide-out-to-right-5 data-open:fade-in data-closed:fade-out data-open:slide-in-from-right-5 data-closed:animate-out data-open:animate-in duration-100';
@@ -19,7 +20,7 @@ export const stopPropertyComponents = {
 	wheelchair_accessible: { icon: PersonWheelchairIcon, label: 'Bezbariérový přístup' },
 };
 
-export default function StopDialog({ stop }: StopDialogProps) {
+export default function StopDialog({ stop, switchStop }: StopDialogProps) {
 	const router = useRouter();
 	const pathname = usePathname();
 	const [areStopDetailsShown, toggleStopDetailsVisibility] = useState(false);
@@ -70,6 +71,14 @@ export default function StopDialog({ stop }: StopDialogProps) {
 				</div>
 
 				<div>{stop.image_url && <Image className='rounded object-cover' width={400} height={300} src={stop.image_url} alt={stop.name} />}</div>
+				<div className='flex gap-1'>
+					<Button variant='outline' size='icon' onClick={() => switchStop('left')}>
+						<ArrowLeftIcon />
+					</Button>
+					<Button variant='outline' size='icon' onClick={() => switchStop('right')}>
+						<ArrowRightIcon />
+					</Button>
+				</div>
 			</DialogContent>
 		</Dialog>
 	);

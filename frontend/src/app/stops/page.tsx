@@ -7,7 +7,9 @@ import { useQuery } from '@tanstack/react-query';
 import { EllipsisIcon, FunnelIcon } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Fragment, useMemo, useState } from 'react';
+import { useSwitchStop } from './hooks';
 import StopDialog from './StopDialog';
 import StopFilters from './StopFilters';
 import StopSearch from './StopSearch';
@@ -57,6 +59,8 @@ export default function StopsPage() {
 		return stops.filter(filterByQueryAndProperty(searchQuery, propertyFilters));
 	}, [propertyFilters, searchQuery, stops]);
 
+	const switchStop = useSwitchStop(filteredStops);
+
 	return (
 		<main className='flex flex-col items-center py-8'>
 			<div className='w-7xl max-w-[95vw] layout-col-4'>
@@ -80,7 +84,7 @@ export default function StopsPage() {
 					) : filteredStops?.length ? (
 						filteredStops.map((stop) => (
 							<Fragment key={`stop-${stop.id}`}>
-								<StopDialog stop={stop} />
+								<StopDialog switchStop={switchStop} stop={stop} />
 								<StopCard stop={stop} />
 							</Fragment>
 						))
