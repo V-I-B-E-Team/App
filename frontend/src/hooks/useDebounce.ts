@@ -17,7 +17,7 @@ export function useDebounce<TArgs extends unknown[]>(fn: (...args: TArgs) => voi
 		}
 	}, []);
 
-	useEffect(() => clearDebounceTimeout, []);
+	useEffect(() => clearDebounceTimeout, [clearDebounceTimeout]);
 
 	return [
 		(...args: TArgs) => {

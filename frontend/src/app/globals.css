@@ -7,13 +7,12 @@
 :root {
 	--background: var(--color-light);
 	--foreground: var(--color-dark);
+	font-family: var(--font-dosis);
 }
 
 @theme inline {
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
 }
 
 /* @media (prefers-color-scheme: dark) {
