@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { cn } from '@/lib/utils';
 import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, HouseIcon, PersonWheelchairIcon, TicketIcon } from 'lucide-react';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 type StopDialogProps = {
@@ -21,15 +21,14 @@ export const stopPropertyComponents = {
 };
 
 export default function StopDialog({ stop, switchStop }: StopDialogProps) {
-	const router = useRouter();
 	const pathname = usePathname();
 	const [areStopDetailsShown, toggleStopDetailsVisibility] = useState(false);
 
 	function handleOpenChange(open: boolean) {
 		if (!open) {
-			router.push('/stops');
+			window.history.pushState(null, '', '/stops');
+			toggleStopDetailsVisibility(false);
 		}
-		toggleStopDetailsVisibility(false);
 	}
 
 	return (
