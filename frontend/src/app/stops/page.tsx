@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { Fragment, useMemo, useState } from 'react';
 import StopDialog from './(components)/StopDialog';
 import StopFilters from './(components)/StopFilters';
+import StopNotFoundDialog from './(components)/StopNotFoundDialog';
 import StopSearch from './(components)/StopSearch';
 import { useSwitchStop } from './hooks';
 import { useSearchQueryStore } from './stores';
@@ -87,6 +88,7 @@ export default function StopsPage() {
 				{showPropertyFilters && <StopFilters {...{ stops, setPropertyFilters }} />}
 
 				<div className='gap-4 grid sm:grid-cols-2 lg:grid-cols-3'>
+					<StopNotFoundDialog stops={stops} />
 					{isPending ? (
 						Array.from({ length: SKELETON_COUNT }, (_, idx) => idx + 1).map((idx) => <StopCardSkeleton key={idx} />)
 					) : filteredStops?.length ? (
