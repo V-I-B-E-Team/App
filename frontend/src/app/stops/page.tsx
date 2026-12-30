@@ -9,10 +9,10 @@ import { EllipsisIcon, FunnelIcon } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useMemo, useState } from 'react';
+import StopDialog from './(components)/StopDialog';
+import StopFilters from './(components)/StopFilters';
+import StopSearch from './(components)/StopSearch';
 import { useSwitchStop } from './hooks';
-import StopDialog from './StopDialog';
-import StopFilters from './StopFilters';
-import StopSearch from './StopSearch';
 import { useSearchQueryStore } from './stores';
 import { filterByQueryAndProperty } from './util';
 

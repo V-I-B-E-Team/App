@@ -33,7 +33,7 @@ export default function StopDialog({ stop, switchStop }: StopDialogProps) {
 	}
 
 	return (
-		<Dialog onOpenChange={handleOpenChange} open={pathname.endsWith(stop.id.toString())}>
+		<Dialog onOpenChange={handleOpenChange} open={pathname === `/stops/${stop.id}`}>
 			<DialogContent allowDefaultStyles={false} className={cn('top-0 right-0 z-50 fixed flex flex-col gap-6 bg-popover p-6 h-full', dialogAnimationStyle)}>
 				<DialogHeader>
 					<DialogTitle className='font-bold text-xl'>{stop.name}</DialogTitle>

@@ -4,7 +4,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { Search, X } from 'lucide-react';
 import { ChangeEvent, useCallback, useRef, useState } from 'react';
-import { useSearchQueryStore } from './stores';
+import { useSearchQueryStore } from '../stores';
 
 type FiltersProps = {
 	stops?: Stop[] | null;
